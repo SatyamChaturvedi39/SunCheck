@@ -1,0 +1,8 @@
+# Limitations
+
+- The model covers one inverter and approximately one month of data at one site. The observations provide a typical baseline, and may themselves contain anomalies. Manual and imported values must use the same source units and inverter conditions.
+- The Kaggle column description labels power in kW. This release retains the source numbers as dataset power units because the scale has not been independently confirmed. The 99th-percentile training reference is a historical normalization value.
+- A residual indicates possible underperformance. It cannot uniquely identify soiling, shade, or equipment faults. Simulated faults multiply observed power with weather held fixed. The experiment measures detection against injection labels and reports original replay alerts as a proxy.
+- Accelerated replay uses original source timestamps. A three-reading alert spans 30 minutes from the first reading to the third. Low light, time gaps, invalid readings, and quantization saturation interrupt persistence.
+- Latency and whole-process memory depend on the Android device and runtime. Emulator benchmarks measure an Android emulator. Memory reports are whole-app PSS, including runtime overhead. Field performance, electrical output measurement, energy savings, and microcontroller RAM were outside this experiment.
+- Light Lab reads ambient lux when the device has a supported sensor. Calibration maps room brightness onto virtual weather, and an independent linear model supplies simulated observed power. The phone sensor provides neither solar irradiance in physical units nor measured PV power.

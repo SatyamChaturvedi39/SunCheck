@@ -1,0 +1,29 @@
+# Implementation status
+
+## Environment
+
+- Windows, Python 3.12.3, JDK 17, Android SDK and build-tools 35, Gradle 8.14.3.
+- Original Kaggle Plant 1 CSVs downloaded and parsed. Training selected inverter `bvBOhCH3iADSZry`. The chronological folds contain 2,101 training, 480 validation, and 574 test readings. See the [data card](reports/data_card.md) for source hashes and cleaning counts.
+
+## Training and export
+
+- Trained the 209-parameter MLP on the selected inverter's daylight training data. Exported FP32 and signed INT8 from the same weights. FlatBuffer inspection verified the dense operator graph and INT8 I/O and tensors with INT32 biases.
+- Validation selected per-tensor Dense weight quantization from two export variants. The signed INT8 model is 2,456 bytes and FP32 is 2,664 bytes. On held-out dates the MAEs were 347.68 for INT8, 380.31 for FP32 and 469.91 for the linear baseline in dataset power units. The paired experiment used 33 held-out windows. See the [evaluation](reports/evaluation.md).
+- Python verification passed all 10 tests, including source parsing, date isolation, signed quantization, model graph inspection and replay integrity. The Windows sandbox required a workspace-local pytest temporary directory, which the build script now provides.
+
+## Android build
+
+- Core Kotlin app compiled with standalone LiteRT Interpreter 1.4.2. LiteRT 2.3.0 requires newer Kotlin metadata than the selected build toolchain reads. The 1.4.2 runtime uses the same signed tensor and CPU policy.
+- The core debug APK passed the JVM and Android instrumentation suites on an Android 15 emulator in airplane mode. Instrumentation checked 36 Python golden vectors against real signed Android output bytes. A fresh app install and UI run verified replay, a 50% simulated fault reaching Inspect, the manual screen, and FP32/INT8 benchmarks.
+- Added Light Lab, CSV import, a bounded on-device history, and history CSV export after the core tests passed. The full Windows training-to-APK command passed with 10 Python tests, four Kotlin JVM tests, and five Android instrumentation tests. Retraining and export produced identical INT8 and FP32 model hashes, and a fresh dataset acquisition reproduced the CSV hashes.
+- Physical-phone timing and room-light verification remain pending a connected Android phone.
+
+## Packaged APK and emulator evidence
+
+- [SunCheck-Edge-debug.apk](dist/SunCheck-Edge-debug.apk), 31,038,216 bytes. [SHA-256 checksum](dist/SHA256SUMS.txt). Verified Android APK Signature Scheme v2, minimum API 24, and ARM64, ARMv7, x86, and x86-64 native libraries. APK zip alignment and ARM64/x86-64 native ELF load segments meet 16 KiB alignment. The APK manifest has no Android Internet permission.
+- Android 15 x86-64 instrumentation measured 600 invocations per model. INT8 median and p95 were 0.056 and 0.317 ms. FP32 median and p95 were 0.053 and 0.294 ms. [Instrumented emulator benchmark JSON](reports/android_benchmark_instrumented_emulator.json).
+- The final APK was installed and cold-started while the emulator had airplane mode enabled and Wi-Fi disabled. See the [replay](reports/screenshots/replay-low-light.png), [Lab inspection](reports/screenshots/lab-inspection.png) and [benchmark](reports/screenshots/model-benchmark.png) screenshots. [In-app emulator benchmark JSON](reports/android_benchmark_emulator.json).
+- The offline Lab reached Inspect at a 50% injected loss, then Recovering and Normal after restoring recorded output. Manual analysis returned an expected power from three user-entered weather values. The Light Lab produced virtual output from its brightness slider and calibrated against changing Android emulator lux values. See the [matched trace](reports/screenshots/lab-matched-trace.png), [recovery](reports/screenshots/lab-recovery.png), [manual prediction](reports/screenshots/manual-expected.png), and [emulated light sensor](reports/screenshots/light-lab-emulated-sensor.png).
+- The offline file-picker checks loaded a CSV and ran the model on an imported reading. History survived a force-stop and cold start. The exported history CSV included the imported assessment and the exported benchmark JSON included 600 measured invocations per model from the final APK. Leaving the app paused replay and returning kept it paused. [Imported reading](reports/screenshots/imported-reading.png) · [Reading history](reports/screenshots/reading-history.png).
+- Android Lint completed with zero errors, 14 warnings, and two hints. The report includes dependency-version notices and the application-context lifecycle heuristic. [Lint report](android/app/build/reports/lint-results-debug.html).
+- The [Windows install guide](docs/BUILD_AND_INSTALL_WINDOWS.md) includes USB setup, exact ADB commands, phone-only sideload, and offline verification. Build logs are in `reports/logs`.

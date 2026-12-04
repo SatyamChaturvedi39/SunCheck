@@ -1,0 +1,16 @@
+/.venv/
+/.gradle-user/
+/.android-local/
+/.cache/
+/.pytest_cache/
+__pycache__/
+/data/
+/artifacts/
+/dist/
+/android/.gradle/
+/android/local.properties
+/android/**/build/
+/android/app/src/main/assets/suncheck/
+/reports/android_benchmark*.json
+/reports/screenshots/
+/reports/logs/
