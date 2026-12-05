@@ -1,5 +1,14 @@
 # Implementation status
 
+## Packaged APK retest on December 5, 2026
+
+- Installed the APK from `dist` on the project’s Android 15 x86-64 emulator with airplane mode enabled and Wi-Fi disabled. The installed `base.apk` matched the distributed file byte-for-byte by SHA-256 (`8a0ad2b56324656d1e9d8b89ed8890a970b906cfc4297a34555316d9a12d6a58`). No physical device was connected.
+- Reran 10 Python tests, four Kotlin JVM tests and five Android instrumentation tests. All 19 passed. Android exercised the bundled signed INT8 model against 36 Python reference vectors, checked the offline manifest, and ran the paired benchmark. [Instrumentation output](reports/logs/android-retest-instrumentation.log)
+- An offline cold start displayed the midnight historical reading as Low light. The 50% partial-shading preset produced Watch, Watch and Inspect on three successive steps. Restoring the observed power produced Recovering and Normal. In Manual, irradiation 0.4, ambient temperature 30 and module temperature 40 produced expected power of 5,121.3 dataset units with observed power blank. [Inspection](reports/screenshots/retest/inspection.png) · [Recovery](reports/screenshots/retest/recovery.png) · [Manual result](reports/screenshots/retest/manual-expected.png)
+- Imported a two-row CSV through Android’s file picker, analyzed the first row, force-stopped and reopened the app, then exported the persisted history. The new imported entry had observed power 4,000, expected power 5,121.35, state Watch, and the INT8 model hash. Replay paused when backgrounded and stayed paused on return. [Imported result](reports/screenshots/retest/imported.png)
+- Exported and parsed a fresh benchmark from the Model screen. For 600 measured inferences per model, INT8 median/p95 were 0.182/0.635 ms and FP32 median/p95 were 0.177/0.346 ms on this emulator. [Exported benchmark JSON](reports/android_benchmark_retest_emulator.json)
+- Light Lab produced virtual power from its slider and displayed 250 lux after dim/bright calibration with the emulator sensor. The first UI attempt encountered an Android System UI timeout during emulator startup. After dismissing it, the workflows passed. Android’s event log contained zero SunCheck crashes or application-not-responding events during the run. [Sensor screenshot](reports/screenshots/retest/light-lab-emulated-sensor.png)
+
 ## Environment
 
 - Windows, Python 3.12.3, JDK 17, Android SDK and build-tools 35, Gradle 8.14.3.
