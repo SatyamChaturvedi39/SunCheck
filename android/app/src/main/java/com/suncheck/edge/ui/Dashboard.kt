@@ -90,25 +90,20 @@ fun Dashboard(viewModel: DashboardViewModel) {
         else -> state.page
     }
     BackHandler(enabled = selectedTab != state.page) { viewModel.open(selectedTab) }
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            listOf(Page.REPLAY, Page.LAB, Page.MANUAL, Page.MODEL).forEach { page ->
-                NavigationBarItem(selected = page == selectedTab, onClick = { viewModel.open(page) },
-                    icon = { Text(when (page) {
-                        Page.REPLAY -> "◷"
-                        Page.LAB -> "◇"
-                        Page.MANUAL -> "✎"
-                        else -> "▥"
-                    }) },
-                    label = { Text(page.label) })
+    Column(Modifier.fillMaxSize()) {
+        androidx.compose.material3.ScrollableTabRow(
+            selectedTabIndex = listOf(Page.LAB,Page.REPLAY,Page.MANUAL,Page.MODEL).indexOf(selectedTab).coerceAtLeast(0),
+            edgePadding=12.dp) {
+            listOf(Page.LAB,Page.REPLAY,Page.MANUAL,Page.MODEL).forEach { page ->
+                androidx.compose.material3.Tab(selected=page==selectedTab,onClick={viewModel.open(page)},
+                    text={Text(if(page==Page.LAB) "Fault lab" else page.label)})
             }
         }
-    }) { insets ->
         val meta = state.metadata
         key(state.page) {
-            LazyColumn(Modifier.fillMaxSize().padding(insets), contentPadding = PaddingValues(16.dp),
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                item { Masthead(meta) }
+                if (state.page != Page.LAB) item { Masthead(meta) }
                 state.error?.let { error -> item { Panel { Text(error, color = MaterialTheme.colorScheme.error) } } }
                 if (meta == null && state.error == null) item { CircularProgressIndicator() }
                 if (meta != null) when (state.page) {
@@ -122,8 +117,8 @@ fun Dashboard(viewModel: DashboardViewModel) {
                     Page.LAB -> {
                         item { LabHeader(state, viewModel) }
                         item { Playback(state.lab, state.busy, viewModel) }
-                        item { Result(state.lab.history.lastOrNull(), meta.rules) }
                         item { PowerChart(state.lab.history, true) }
+                        item { Result(state.lab.history.lastOrNull(), meta.rules) }
                         item { Panel { OutlinedButton(onClick = { viewModel.open(Page.LIGHT) }) { Text("Open Light Lab") } } }
                     }
                     Page.MANUAL -> item { Manual(meta, state, viewModel) }

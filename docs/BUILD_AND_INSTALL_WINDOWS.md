@@ -22,7 +22,7 @@ If ADB lists multiple devices, choose the phone’s serial and run `& $adb -s <p
 & $adb shell am start -n com.suncheck.edge/.MainActivity
 ```
 
-5. Select **Replay → Step**, then **Lab** and **Model → Run device benchmark**. The results should appear while offline. Use **Export benchmark JSON** to save your phone’s measurements.
+5. Open **Report**, select **Explore sample day**, and open the historical or simulated recording. **Light meter** runs the shared Android/ESP32 classifier. Use **Lab**, then **Model**, for the phone benchmark.
 
 ## Install directly from the phone
 
@@ -48,11 +48,7 @@ The script downloads the pinned Python dependencies, obtains the original datase
 The equivalent training commands, with a populated `.venv`, are:
 
 ```powershell
-& .\.venv\Scripts\python.exe ml\prepare_data.py --data-dir data\raw --out-dir data\processed
-& .\.venv\Scripts\python.exe ml\train.py
-& .\.venv\Scripts\python.exe ml\export_models.py
-& .\.venv\Scripts\python.exe ml\evaluate.py
-& .\.venv\Scripts\python.exe ml\generate_demo_assets.py
+& .\.venv\Scripts\python.exe ml\run_notebook.py
 & .\.venv\Scripts\python.exe -m pytest ml\tests -q
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipTraining
 ```

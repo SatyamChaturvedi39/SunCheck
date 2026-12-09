@@ -1,0 +1,57 @@
+{
+  "int8": {
+    "bright": 1956,
+    "dark": 2221,
+    "miss": 0,
+    "false_on": 0,
+    "switches": 6,
+    "twilight": 143,
+    "twilight_on": 105
+  },
+  "baseline": {
+    "bright": 1956,
+    "dark": 2221,
+    "miss": 0,
+    "false_on": 0,
+    "switches": 6,
+    "twilight": 143,
+    "twilight_on": 96
+  },
+  "validation_int8": {
+    "bright": 1631,
+    "dark": 1088,
+    "miss": 0,
+    "false_on": 0,
+    "switches": 4,
+    "twilight": 161,
+    "twilight_on": 127
+  },
+  "baseline_lux": [
+    800.0,
+    1000
+  ],
+  "train_days": [
+    "20240105",
+    "20240106",
+    "20240107",
+    "20240405",
+    "20240406",
+    "20240407",
+    "20240705"
+  ],
+  "validation_days": [
+    "20240706",
+    "20240707"
+  ],
+  "test_days": [
+    "20241005",
+    "20241006",
+    "20241007"
+  ],
+  "labels_ghi_w_m2": {
+    "dark_at_most": 2,
+    "bright_at_least": 25
+  },
+  "model_bytes": 1224,
+  "model_sha256": "1fc4a24d349362dca9c0c92145f511a6680e1980a89941833308f03d760e9467"
+}

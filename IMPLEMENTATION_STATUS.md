@@ -1,5 +1,17 @@
 # Implementation status
 
+## SunCheck v4, December 8, 2026
+
+- The local notebook ran from start to finish. It trained the primary and transfer inverter models, trained the light classifier and generated the Android assets, Arduino sketch and model header. The primary INT8 MAE was 347.68 dataset units. The second inverter, `1BY6WEcLGh8j5v7`, achieved 336.24 on its own 574 held-out observations. [Transfer metrics](reports/second_inverter_metrics.json)
+- The 1,224-byte light model and the Arduino header contain identical bytes (SHA-256 `1fc4a24d349362dca9c0c92145f511a6680e1980a89941833308f03d760e9467`). On the three October test dates, both INT8 and the validation-selected lux threshold correctly handled all 1,956 clearly bright and 2,221 clearly dark readings. The 143 intermediate observations had no reference class. The INT8 indicator was on for 105 of those observations, the baseline for 96. [Light evaluation](reports/light_evaluation.json)
+- The Linux desktop Micro interpreter passed all 15 notebook fixtures, including missing-input reset and LED transitions, with 880 bytes used in an 8,192-byte arena. The ESP32-S3 compiler reported 345,969 bytes of program storage and 27,700 bytes of global variables. The compiler produced the firmware and linker map. Physical board operation and power consumption remain unmeasured. [Host log](reports/logs/micro-linux-v4.log) · [Target build log](reports/logs/esp32-v4.log)
+- The v4 Gradle build and four Kotlin JVM tests passed. The pinned Python suite passed all 10 tests. Nine Android instrumentation tests passed in airplane mode, including both model parity suites, an inspection with persisted notes, raw recording coverage and an 8,500-row recording above 2 MiB. Installing over the previous APK preserved the existing history file's SHA-256. [Device results](reports/logs/final-visual-device.log)
+- The v4 debug APK is 31,203,350 bytes and has SHA-256 `1f20606e1687f714ed56c62f9576bdfbee6872015a72c2f7f18837f904e823b7`. The dated sections below describe the previous APK. [Current APK](dist/SunCheck-Edge-debug.apk) · [Notebook and firmware guide](docs/TINYML.md)
+- The v4 file-picker workflow passed import cancellation and confirmation, note persistence across a cold start, CSV content checks and PDF creation. [File workflow log](reports/logs/v4-file-qa.log)
+- The final APK contains identical light-model bytes to the generated Arduino header. Android 15 x86-64 emulator INT8 inference took 0.060 ms median and 0.199 ms p95 over 600 calls. [Measured benchmark](reports/android_benchmark_v4.json)
+- On the final APK, the illustrated report opened an inspection from its highlighted period. The light dial responded to 5,000 and 0 emulated lux. The report remained accessible at 200% font size in compact dark mode and landscape. With TalkBack bound, the accessibility tree exposed the finding, inverter and chart heading. This was a service and label smoke test. [Report](reports/screenshots/v4/report.png) · [Inspection](reports/screenshots/v4/inspection.png) · [Meter](reports/screenshots/v4/meter.png) · [Compact](reports/screenshots/v4/compact-dark-large-type.png) · [Landscape](reports/screenshots/v4/landscape-large-type.png)
+
+
 ## Packaged APK retest on December 5, 2026
 
 - Installed the APK from `dist` on the project’s Android 15 x86-64 emulator with airplane mode enabled and Wi-Fi disabled. The installed `base.apk` matched the distributed file byte-for-byte by SHA-256 (`8a0ad2b56324656d1e9d8b89ed8890a970b906cfc4297a34555316d9a12d6a58`). No physical device was connected.

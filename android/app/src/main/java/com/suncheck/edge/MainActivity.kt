@@ -10,25 +10,33 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.suncheck.edge.ui.Dashboard
+import com.suncheck.edge.ui.FieldApp
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
-                Dashboard(viewModel())
+            val base = Typography()
+            val dm = FontFamily(Font(R.font.dm_sans))
+            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day,
+                typography = base.copy(bodyLarge=base.bodyLarge.copy(fontFamily=dm),bodyMedium=base.bodyMedium.copy(fontFamily=dm),
+                    headlineMedium=base.headlineMedium.copy(fontFamily=dm),titleLarge=base.titleLarge.copy(fontFamily=dm),
+                    labelLarge=base.labelLarge.copy(fontFamily=dm))) {
+                FieldApp()
             }
         }
     }
 }
 
 private val Day = lightColorScheme(
-    primary = Color(0xFF775000), onPrimary = Color(0xFFFFFFFF), primaryContainer = Color(0xFFFFDEA5),
+    primary = Color(0xFF125D50), onPrimary = Color(0xFFFFFFFF), primaryContainer = Color(0xFFBCECD8),
     onPrimaryContainer = Color(0xFF352400), secondary = Color(0xFF215D73),
     secondaryContainer = Color(0xFFCCEAF5), onSecondaryContainer = Color(0xFF082F3D),
-    background = Color(0xFFF4F7FA), onBackground = Color(0xFF102237),
+    background = Color(0xFFF9F7F1), onBackground = Color(0xFF102237),
     surface = Color(0xFFFFFFFF), onSurface = Color(0xFF102237),
     surfaceVariant = Color(0xFFE8EFF5), onSurfaceVariant = Color(0xFF43556A), outline = Color(0xFF6E8092),
 )

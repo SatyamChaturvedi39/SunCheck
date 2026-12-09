@@ -1,5 +1,14 @@
 # SunCheck Edge
 
+An offline Android solar inspection report and a portable light detector. Open **Report → Explore sample day** for real inverter data or the labeled shading example. Tap a highlighted period to inspect readings, save notes and export a PDF or CSV. **Light meter** runs the same signed INT8 model as the generated ESP32-S3 sketch. **Lab** includes replay, manual analysis, fault injection and a timed benchmark.
+
+- [Installation and rebuild instructions](docs/BUILD_AND_INSTALL_WINDOWS.md)
+- [Notebook, light model and ESP32 guide](docs/TINYML.md)
+- [Verified release results](IMPLEMENTATION_STATUS.md)
+
+## Original inverter experiment
+
+
 SunCheck Edge predicts typical DC power for one inverter using three weather readings and a 209-parameter neural network. The Android app runs a fully signed INT8 model on its own CPU. It replays held-out Kaggle measurements, simulates a reduction in observed power, analyzes manual entries, and benchmarks the INT8 and FP32 models. Features, models, and results stay on the device during use.
 
 ## Install or build

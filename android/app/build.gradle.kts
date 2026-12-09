@@ -16,8 +16,8 @@ android {
         applicationId = "com.suncheck.edge"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 4
+        versionName = "4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "LITERT_VERSION", "\"$liteRtVersion\"")
     }
@@ -59,6 +59,10 @@ val checkResearchAssets by tasks.registering {
     val required = listOf("solar_int8.tflite", "solar_fp32.tflite", "model_meta.json",
         "golden_vectors.json", "replay.csv", "metrics.json")
     doLast {
+        val light = groovy.json.JsonSlurper().parse(assetDir.file("light.json").asFile) as Map<*, *>
+        val lightHash = MessageDigest.getInstance("SHA-256").digest(assetDir.file("light_int8.tflite").asFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(lightHash == light["sha256"]) { "Run SunCheck_TinyML.ipynb to regenerate the light model." }
         val missing = required.filterNot { assetDir.file(it).asFile.isFile }
         check(missing.isEmpty()) { "Generate the real SunCheck assets with ml/generate_demo_assets.py. Missing: $missing" }
         val metadata = groovy.json.JsonSlurper().parse(assetDir.file("model_meta.json").asFile) as Map<*, *>

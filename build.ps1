@@ -32,9 +32,7 @@ try {
         }
         Invoke-Checked $venv @('-m', 'pip', '--disable-pip-version-check', 'install', '-r', 'ml\requirements-lock.txt')
         Invoke-Checked $venv @('-m', 'pip', 'check')
-        foreach ($step in @('fetch_data', 'prepare_data', 'train', 'export_models', 'evaluate', 'generate_demo_assets')) {
-            Invoke-Checked $venv @("ml\$step.py")
-        }
+        Invoke-Checked $venv @('ml\run_notebook.py')
         New-Item -ItemType Directory -Path .cache -Force | Out-Null
         $testTemp = Join-Path $PSScriptRoot ('.cache\pytest-' + [guid]::NewGuid().ToString('N'))
         Invoke-Checked $venv @('-m', 'pytest', 'ml\tests', '-q', '--basetemp', $testTemp)

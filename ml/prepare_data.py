@@ -71,7 +71,9 @@ def prepare(args):
     train_day = joined.loc[joined['date'].isin(splits['train']) & joined['irradiation'].gt(0)]
     coverage = train_day.groupby('inverter_id').size().rename('rows').reset_index()
     coverage = coverage.sort_values(['rows', 'inverter_id'], ascending=[False, True])
-    inverter = coverage.iloc[0].inverter_id
+    inverter = getattr(args, 'inverter_id', None) or coverage.iloc[0].inverter_id
+    if inverter not in set(coverage.inverter_id):
+        raise ValueError(f'No training observations for inverter {inverter}')
     selected_day = train_day.loc[train_day.inverter_id.eq(inverter)]
     reference = float(selected_day.actual_dc_power.quantile(.99))
     if reference <= 0:
