@@ -16,8 +16,8 @@ android {
         applicationId = "com.suncheck.edge"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "4.0"
+        versionCode = 6
+        versionName = "5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "LITERT_VERSION", "\"$liteRtVersion\"")
     }

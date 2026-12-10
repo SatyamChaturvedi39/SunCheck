@@ -9,7 +9,7 @@
   "android/app/src/main/assets/suncheck/solar_int8.tflite": "6e04064950bd7231b45482fd7a49b2825c4cdfdc91c91c8145178e4f7b3ce76d",
   "SunCheckLight/light_state.h": "d96a0175eebbcff88cd502e6fb85582acc2756065d89b85cfd63c59dfdc2f633",
   "SunCheckLight/suncheck_light_model.h": "a304bb55b750015923900dfc9665a07b61928f39611e3e5fb0c022fedff6e063",
-  "SunCheckLight/SunCheckLight.ino": "9aaa268fc36cb4b394451ae4c1de8dbb4493bf47dd356b23285c64590b3dc586",
+  "SunCheckLight/SunCheckLight.ino": "286af378ca40124a46aaa5118942c57b1c5703911fa79f1f98b402b86dc6fceb",
   "artifacts/detector.json": "2f462cb633e42c75f7e7266f8716d01628e311fe8097b07cb76b0374ddb7857d",
   "artifacts/golden_vectors.json": "8d9673cf84a2dfe841784ee358274ebbedcf4424eb0316dde7c733cdbbbd8838",
   "artifacts/model_meta.json": "45a902add82782781715ab23cf6bf181bdd3542cef198ca6b1f5d97688aecf3d",
@@ -28,5 +28,6 @@
   "reports/figures/held_out_timeline.png": "a708ab55a09d6c745f20c31cd33569615e7a5d54589d68b4a58afa3d1e81b518",
   "reports/metrics.json": "f87922095aa246cc94d74eb3b23288e9087ad43427f05f5c7d15a2f7bba01695",
   "reports/light_evaluation.json": "bb36243d31810dfcec6bd77bb36f9217920db8d579c9a383867ae97cd2fe1b5e",
-  "reports/second_inverter_metrics.json": "d29efe333f7f150b59fa41c093afdfd556aee990a919ec4759da6354a60fc0ee"
+  "reports/second_inverter_metrics.json": "d29efe333f7f150b59fa41c093afdfd556aee990a919ec4759da6354a60fc0ee",
+  "SunCheckLight/panel_monitor.h": "f2997257eb8a2aed19405adb63b87955e1b34fa64b7dd0ac1aa98d70274ef097"
 }

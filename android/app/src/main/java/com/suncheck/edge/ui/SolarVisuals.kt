@@ -85,10 +85,10 @@ internal fun LightDial(lux: Double?, bright: Boolean, source: String) {
                 }
             }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                Text(if(lux==null) "Waiting" else if(bright) "Bright" else "Dark",color=accent,fontWeight=FontWeight.Bold,fontSize=24.sp)
+                Text(if(lux==null) "Waiting" else if(bright) "LED on" else "LED off",color=accent,fontWeight=FontWeight.Bold,fontSize=24.sp)
                 Text(if(lux==null) "Awaiting light" else "${display(lux)} lx",color=Color.White,fontSize=14.sp)
             }
         }
-        Text("ESP32 indicator  ·  ${if(bright) "On" else "Off"}",color=accent,fontWeight=FontWeight.SemiBold)
+        Text("On-screen preview of the ESP32 LED",color=accent,fontWeight=FontWeight.SemiBold)
     }
 }

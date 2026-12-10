@@ -54,3 +54,18 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipTraining
 ```
 
 To build and run the actual Android instrumentation tests, connect the phone or start an emulator, then use `powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipTraining -Connected`. Gradle collects `instrumented-benchmark.json` under `android\app\build\outputs\connected_android_test_additional_output`. The Model screen exports a fresh benchmark directly on the phone.
+## Update an existing SunCheck installation to version 5
+
+1. In the project folder, open `dist` and copy **SunCheck-Edge-debug.apk** to **Downloads** on the phone.
+2. In the phone’s Files app, open that APK and tap **Update**. If Android asks, enable **Allow from this source** for Files, then return to the installer. Install over the current copy to retain local recordings.
+3. Open SunCheck. **Bench** appears in the bottom navigation. The Report, Light meter and Lab work immediately. Choose **Find my board** after flashing and powering the ESP32. [Board setup](PANEL_BENCH.md)
+4. For a USB update, enable USB debugging, unlock the phone and approve the computer. Run these commands in PowerShell and substitute the phone’s actual serial number from the first command. A successful installation prints **Success**.
+
+~~~powershell
+cd C:\SattyGithub\SunCheck
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices -l
+& $adb -s YOUR_PHONE_SERIAL install -r .\dist\SunCheck-Edge-debug.apk
+~~~
+
+If Android reports a signature conflict, keep the existing installation and export the recordings you want to retain before considering removal.

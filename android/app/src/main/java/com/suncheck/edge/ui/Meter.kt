@@ -64,7 +64,7 @@ import kotlin.math.ln1p
             FilterChip(demo,{demo=true},label={Text("Recorded day")})
         }
         LightDial(lux,bright,if(demo) "SRRL station / 7 October 2024" else "Phone ambient-light sensor")
-        Text("Recent illuminance · logarithmic scale",style=MaterialTheme.typography.labelLarge)
+        Text("Recent light level · higher means brighter",style=MaterialTheme.typography.labelLarge)
         Canvas(Modifier.fillMaxWidth().height(110.dp).semantics {contentDescription="Recent ambient illuminance history"}) {
             val max=trace.maxOrNull()?.let {ln1p(it)}?.coerceAtLeast(1.0) ?: 1.0
             fun point(i:Int)=Offset(size.width*i/59,size.height*(1-ln1p(trace[i])/max).toFloat())
@@ -72,7 +72,7 @@ import kotlin.math.ln1p
         }
         if(sensor==null || failure) Text("A phone sensor is unavailable. Use Recorded day to run the model on station readings.")
         Text(if(demo) "Each pair of samples advances the station recording by 30 minutes. The phone computes each indicator state locally."
-            else "Cover or uncover the ambient-light sensor. Bright lamps can also turn the indicator on.")
-        Text("Signed INT8 · ${engine.info.getString("sha256").take(12)}",style=MaterialTheme.typography.labelMedium)
+            else "Lux measures light reaching your phone. Cover the sensor, then aim it at a bright lamp to try the LED preview.")
+
     }
 }

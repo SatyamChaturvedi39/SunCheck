@@ -14,6 +14,38 @@ class ReportTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private val meta = Assets(ctx.assets).metadata
 
+    @Test fun screenshotReadingsMatchBundledModels() {
+        val lines = ctx.assets.suncheckBytes("replay.csv").decodeToString().lines()
+        SurveyStore(ctx).use { db ->
+            fun day(date: String) = db.analyze(date, (listOf(lines.first()) +
+                lines.drop(1).filter { it.startsWith(date) }).joinToString("\n"), false, meta)
+            val report = day("2020-06-14")
+            assertEquals(41, report.eligible)
+            assertEquals(54, report.low)
+            assertEquals(96, report.recording.rows.size)
+            assertEquals(0L, report.missing)
+            val event = report.episodes.single()
+            fun time(i: Int) = report.recording.rows[i].time.toLocalTime().toString()
+            assertEquals("11:00", time(event.start))
+            assertEquals("11:30", time(event.trigger))
+            assertEquals("13:45", time(event.end))
+            assertEquals(0.0, report.recording.rows[event.trigger].actual, 0.0)
+            assertEquals(8091.7, report.evidence[event.trigger]!!.expected!!, 0.05)
+            assertEquals(1.0, report.evidence[event.trigger]!!.loss!!, 0.0)
+            val midnight = day("2020-06-12").evidence.first()!!
+            assertEquals(Status.LOW_LIGHT, midnight.status)
+            assertEquals(0.0, midnight.expected!!, 0.0)
+            assertEquals(0.0, midnight.reading.actual!!, 0.0)
+            assertNull(midnight.loss)
+        }
+        LiteLight(ctx.assets).use { model ->
+            repeat(2) { model.step(50000.0) }
+            assertTrue(model.on)
+            repeat(2) { model.step(87.4) }
+            assertFalse(model.on)
+        }
+    }
+
     @Test fun sharedLightModelMatchesNotebookAndLedSequence() {
         LiteLight(ctx.assets).use { model ->
             val vectors = model.info.getJSONArray("vectors")

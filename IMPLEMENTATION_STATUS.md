@@ -1,5 +1,22 @@
 # Implementation status
 
+## SunCheck 5.0 mini panel bench, December 10, 2026
+
+- The complete ESP32-S3 sketch cross-compiled with Espressif core 2.0.17. The linker reports 980,701 bytes of program storage (74%) and 53,316 bytes of global data (16%). [Firmware build log](reports/logs/esp32-bench-final.log)
+- The first permission smoke test hit an Android application-not-responding dialog during concurrent compilation. A repeat after compilation reached the Nearby devices prompt and confirmed the historical report remained available after denial. [Permission check](reports/logs/bench-permission.log)
+
+- Built the local [version 5 APK](dist/SunCheck-Edge-debug.apk), version code 6, 31,206,953 bytes. SHA-256 `d5bbabcbd5ae1616a2ecbefca7b597af4bdb601aeb4d2ddae001e0e506970782`. The version 4.1 → 5.0 update succeeded on Android 15. The new Bench tab replayed a private QA measurement file retained across the update. [UI checks](reports/logs/bench-ui.log)
+- Ten Python tests, five JVM tests and ten Android instrumentation tests passed. The telemetry decoder test checks little-endian data, units, missing inputs and unknown frame versions. [Python](reports/logs/bench-python.log) · [Android](reports/logs/bench-build.log)
+- Regenerated all four Arduino files from the notebook export function and verified exact byte equality and manifest hashes. The compiled desktop test exercised reference capture, rejected calibration, loss persistence, one beep per incident, recovery, low light and missing readings. [Detector test](ml/host/panel_monitor_test.cpp)
+- The board firmware uses the previously trained INT8 brightness classifier. Its power estimate uses a user-captured, light-scaled reference for the specific panel and resistor. Fitting a learned power profile, measuring BLE and buzzer behaviour on hardware, and collecting board timings require the assembled kit. [Assembly and collection](docs/PANEL_BENCH.md)
+
+## SunCheck 4.1, December 10, 2026
+
+- The Android 15 emulator reproduced the June 14 report from the bundled recording and INT8 model. The inspection period ran from 11:00 to 13:45. At 11:30, recorded output was zero and expected output rounded to 8,091.7 dataset units. The June 12 midnight reading had zero recorded and expected output, with loss skipped. Two samples at 87.4 lux switched the light model's LED preview off from its on state.
+- The report explains the worst individual reading, replay explains skipped low-light comparisons, the light meter identifies the on-screen LED preview, and Manual includes example weather. The simulator and replay hide empty charts until the first reading.
+- The pinned environment passed 10 Python tests, four JVM tests and 10 Android instrumentation tests. [Build and instrumentation log](reports/logs/clarity-build.log) · [Python test log](reports/logs/clarity-python.log).
+- The local [APK](dist/SunCheck-Edge-debug.apk) is 31,173,867 bytes, version code 5, SHA-256 `5c9d2ca096ff949896dd77364da77b06abde92435a8264ec90c4a7fb7519c8d2`. This release was tested on an emulator. Physical phone light-sensor accuracy and ESP32 hardware operation still require measurement.
+
 ## SunCheck v4, December 8, 2026
 
 - The local notebook ran from start to finish. It trained the primary and transfer inverter models, trained the light classifier and generated the Android assets, Arduino sketch and model header. The primary INT8 MAE was 347.68 dataset units. The second inverter, `1BY6WEcLGh8j5v7`, achieved 336.24 on its own 574 held-out observations. [Transfer metrics](reports/second_inverter_metrics.json)

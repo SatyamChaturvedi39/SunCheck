@@ -18,6 +18,7 @@ def firmware(model, dest, on, off):
     assert bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2})', header.read_text())) == raw
     templates = ROOT / 'ml/firmware'
     shutil.copyfile(templates / 'SunCheckLight.ino.in', dest / 'SunCheckLight.ino')
+    shutil.copyfile(templates / 'panel_monitor.h.in', dest / 'panel_monitor.h')
     state = (templates / 'light_state.h.in').read_text().replace('@ON@', str(on)).replace('@OFF@', str(off))
     (dest / 'light_state.h').write_text(state)
 

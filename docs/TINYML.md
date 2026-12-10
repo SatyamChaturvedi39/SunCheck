@@ -39,7 +39,7 @@ For training and APK assembly in one command, run `.\build.ps1` without the swit
 
 ## ESP32-S3
 
-Run the notebook to generate `SunCheckLight/SunCheckLight.ino`, `suncheck_light_model.h` and `light_state.h`. Keep the three files together. The notebook extracts the model byte array and checks it against the Android model before publication.
+Run the notebook to generate the panel sketch, the INT8 light model header, light-state rules and panel-monitor header in `SunCheckLight/`. Keep all four files together. See the [wiring and recording guide](PANEL_BENCH.md).
 
 The build target is ESP32-S3-DevKitC-1 v1.1, Espressif Arduino core **2.0.17**, Chirale_TensorFLowLite **2.0.0**, Arduino CLI **1.6.0**. From the project root with the CLI on PATH:
 
@@ -47,6 +47,6 @@ The build target is ESP32-S3-DevKitC-1 v1.1, Espressif Arduino core **2.0.17**, 
 arduino-cli compile --fqbn esp32:esp32:esp32s3 --build-path .cache/arduino-v4 --output-dir dist/esp32 SunCheckLight
 ```
 
-For a future board trial, use a 3.3 V compatible BH1750 breakout configured for address 0x23. Connect 3V3, ground, SDA to GPIO8 and SCL to GPIO9. The v1.1 onboard RGB LED uses GPIO38. Change `SUNCHECK_RGB_PIN` to 48 for the original revision. Open the generated sketch in Arduino IDE, choose ESP32S3 Dev Module and your board's serial port, and upload. The sketch samples twice per second. Two consecutive confident bright or dark decisions switch the LED. A failed sensor transaction immediately turns it off. Board latency, sensor installation and physical LED behavior need a board trial. [Espressif board revision guide](https://docs.espressif.com/projects/esp-idf/en/v5.3/esp32s3/hw-reference/esp32s3/user-guide-devkitc-1.html)
+The bench firmware samples once a second and publishes measurements over Bluetooth LE. Use the board revision and buzzer polarity specified in the wiring guide. Physical board measurements require a bench trial.
 
 The host parity test takes the installed Arduino library directory as its argument. From a Linux shell with GCC and Python, run `python3 ml/host/verify.py /path/to/Chirale_TensorFLowLite`. It builds a desktop Micro interpreter from that runtime revision and runs the notebook's fixtures with the generated header and transition logic. Host arena use, target global storage and physical-device memory are distinct measurements.

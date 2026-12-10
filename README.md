@@ -2,6 +2,10 @@
 
 An offline Android solar inspection report and a portable light detector. Open **Report → Explore sample day** for real inverter data or the labeled shading example. Tap a highlighted period to inspect readings, save notes and export a PDF or CSV. **Light meter** runs the same signed INT8 model as the generated ESP32-S3 sketch. **Lab** includes replay, manual analysis, fault injection and a timed benchmark.
 
+## ESP32 mini panel bench
+
+SunCheck 5 adds the **Bench** tab for offline measurements from the mini panel, BH1750 and INA219. Use the [wiring and first-run guide](docs/PANEL_BENCH.md) for the generated sketch, buzzer, reference capture, Android connection and session export.
+
 - [Installation and rebuild instructions](docs/BUILD_AND_INSTALL_WINDOWS.md)
 - [Notebook, light model and ESP32 guide](docs/TINYML.md)
 - [Verified release results](IMPLEMENTATION_STATUS.md)

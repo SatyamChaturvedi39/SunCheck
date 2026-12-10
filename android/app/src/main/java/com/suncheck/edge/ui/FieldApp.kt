@@ -40,7 +40,7 @@ fun FieldApp(dashboard: DashboardViewModel = viewModel(), reports: Reports = vie
     }
     Scaffold(bottomBar={
         NavigationBar(containerColor=MaterialTheme.colorScheme.surface, tonalElevation=0.dp) {
-            listOf("Report","Light meter","Lab").forEachIndexed { i,label ->
+            listOf("Report","Light meter","Lab","Bench").forEachIndexed { i,label ->
                 NavigationBarItem(selected=page==label,onClick={
                     dashboard.pause()
                     if(label=="Lab" && page!=label) dashboard.open(Page.LAB)
@@ -53,6 +53,7 @@ fun FieldApp(dashboard: DashboardViewModel = viewModel(), reports: Reports = vie
             when {
                 legacy -> Dashboard(dashboard)
                 page=="Light meter" -> Meter()
+                page=="Bench" -> BenchScreen()
                 else -> ReportScreen(reports,state)
             }
         }
@@ -70,7 +71,8 @@ private fun NavGlyph(index: Int,active: Boolean) {
             1 -> { drawCircle(c,4*u,style=androidx.compose.ui.graphics.drawscope.Stroke(1.6f*u))
                 for (i in 0..7) { val a=Math.PI*i/4; val x=kotlin.math.cos(a).toFloat();val y=kotlin.math.sin(a).toFloat()
                     drawLine(c,center+Offset(7*u*x,7*u*y),center+Offset(9*u*x,9*u*y),1.4f*u) } }
-            else -> { line(7,2,13,2);line(8,3,8,8);line(12,3,12,8);line(8,8,3,16);line(12,8,17,16);line(3,17,17,17);line(6,13,14,13) }
+            2 -> { line(7,2,13,2);line(8,3,8,8);line(12,3,12,8);line(8,8,3,16);line(12,8,17,16);line(3,17,17,17);line(6,13,14,13) }
+            else -> { line(2,5,18,5);line(18,5,16,15);line(16,15,1,15);line(1,15,2,5);line(7,5,6,15);line(13,5,12,15);line(2,10,17,10) }
         }
     }
 }
@@ -126,12 +128,15 @@ private fun ReportScreen(vm: Reports, state: ReportState) {
                         s.low==s.recording.rows.size -> "Low light throughout"
                         s.eligible==0 -> "Insufficient coverage"
                         s.episodes.isEmpty() -> "No sustained shortfall"
-                        s.episodes.size==1 -> "One period deserves inspection"
-                        else -> "${s.episodes.size} periods deserve inspection"
+                        s.episodes.size==1 -> "One sustained drop in output"
+                        else -> "${s.episodes.size} sustained drops in output"
                     }
                     Cover(s.title,caption,"Inverter ${s.recording.inverter}")
                     ReportChart(s,onEpisode=vm::selectEpisode)
-                    Text("${s.eligible} readings assessed   ·   ${s.low} low light\n${s.missing} missing slots   ·   ${s.recording.rows.size - s.eligible - s.low} outside coverage")
+                    Text("Compared ${s.eligible} readings with the weather estimate. Skipped ${s.low} for low light or low expected output.")
+                    val unsupported = s.recording.rows.size - s.eligible - s.low
+                    if (unsupported > 0) Text("Other readings without a supported comparison: $unsupported")
+                    if (s.missing > 0) Text("Missing 15-minute readings: ${s.missing}")
                     if(s.low==s.recording.rows.size) Text("Light stayed below the assessment threshold throughout this recording.")
                     else if(s.eligible==0) Text("Assessing a shortfall needs adequate light, matching weather, units and a supported inverter profile.")
                     if(s.episodes.isNotEmpty()) Title("Inspection periods")
@@ -140,7 +145,7 @@ private fun ReportScreen(vm: Reports, state: ReportState) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                 Text("${s.recording.rows[e.start].time.toLocalTime()} – ${s.recording.rows[e.end].time.toLocalTime()}",fontSize=20.sp,fontWeight=FontWeight.Bold)
                                 val peak=s.evidence.subList(e.start,e.end+1).mapNotNull { it?.loss }.maxOrNull() ?: 0.0
-                                Text("${(100*peak).roundToInt()}% peak shortfall   ·   View readings ›")
+                                Text("${(100*peak).roundToInt()}% below expected at the worst reading. View period ›")
                             }
                         }
                     }
@@ -207,6 +212,8 @@ internal fun Cover(kicker:String,title:String,body:String) {
     Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Text("Reading at ${rows[pick].time.toLocalTime()}",style=MaterialTheme.typography.labelLarge)
+            val loss = s.evidence[pick]?.loss
+            if (loss != null && loss > 0) Text("Output was ${(loss * 100).roundToInt()}% below the weather estimate for this inverter.")
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) { Text("Observed",color=observed); Text(display(rows[pick].actual),fontWeight=FontWeight.Bold,fontSize=21.sp) }
                 Column(Modifier.weight(1f)) { Text("Expected",color=expected); Text(display(s.evidence[pick]?.expected),fontWeight=FontWeight.Bold,fontSize=21.sp) }

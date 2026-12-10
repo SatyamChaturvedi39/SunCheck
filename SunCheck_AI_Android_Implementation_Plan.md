@@ -3,16 +3,31 @@
 **Original topic:** SunCheck: Is the solar panel dirty, or is it just cloudy?  
 **Course:** TinyThink Sprint — MAI524B-5 | **SDG:** 7 — Clean Energy  
 **New title:** SunCheck Edge: Offline INT8 Solar Power Prediction and Underperformance Detection on Android  
-**Target:** Existing Android phone (physical device), no external hardware, no internet during use  
-**Version:** 4.0, December 2026
-**Cost:** ₹0 additional components, assuming access to an Android phone, Windows laptop and USB cable; free development tools.  
-**Current release scope.** The Android APK is the primary deployment. The notebook also emits a compilable ESP32-S3 light-indicator sketch. Sections 0 through 15 document the original baseline. Where the baseline conflicts with this release overview, use this overview. Measured outcomes belong in [implementation status](IMPLEMENTATION_STATUS.md).
+**Target:** Offline Android phone with an optional USB-powered ESP32-S3 mini panel bench
+**Version:** 5.0, December 2026
+**Cost:** Android-only ₹0. Bench parts budget ₹456 excluding ESP32 and delivery, assuming an existing data cable.
+**Current release scope.** The APK is the primary deployment. The notebook emits the ESP32-S3 panel monitor sketch and headers. Sections 0 through 15 document the original phone-only baseline. Where the baseline conflicts with this release overview, use this overview. Measured outcomes belong in [implementation status](IMPLEMENTATION_STATUS.md).
+
+## Mini panel bench release
+
+The Android app remains usable independently at ₹0. The optional physical bench adds BLE, an ESP32-S3 sketch, measurements and a buzzer. This release overview supersedes the hardware and BLE exclusions in the original baseline below.
+
+| Stage | Deliverable | Acceptance check |
+|---|---|---|
+| Assemble | ESP32-S3, BH1750, INA219 R100, 6 V 80 mA panel, 100 Ω 2 W resistor, 3.3 V active buzzer, breadboard and jumpers. Parts budget ₹456 excluding the board, existing USB cable and delivery. | In steady light the phone sees lux, positive current and load voltage. Measured current should approximately agree with load voltage divided by 100 Ω. |
+| Acquire | Sample once per second. Run the station-trained INT8 brightness classifier on the ESP32. Send local BLE telemetry to the optional Bench tab. | Unplugging either sensor shows unavailable measurements and suppresses alerts. A disconnected board clears the live display. |
+| Establish a reference | With the panel uncovered, capture eight stable bright readings. Estimate expected load power proportionally to lux within ±20% of reference light. The reference lasts until restart or successful recalibration. | Compare normal, panel-only shading, both dimmed and recovery. The buzzer sounds once after three successive readings at least 30% below reference. Three readings at or above 90% of reference clear the alert. These are initial bench settings awaiting validation. |
+| Collect | Save labelled sessions locally, step through their measurements, and export CSV including lux, voltage, current, measured power, reference estimate and state. | Check timestamps, units, missing values, labels and repeatability. Store the trial conditions and panel orientation alongside each export. |
+| Train the panel profile after collection | Collect uncovered, panel-shaded and both-dimmed runs across multiple days and light levels using the same load and geometry. Hold out complete days. Fit expected mW on uncovered training data using lux only. Compare a simple calibrated baseline with a small fully INT8 regressor. | Select alert and recovery settings on validation days. On independent test days report mW error, false alerts, detection delay, size, RAM and target latency. Publish a separately identified power-model header and golden input/output fixtures only after evaluation. |
+| Verify hardware | Flash the exact build to the target, run the four physical conditions, repeat after restart and disconnect/reconnect, and replay the captured sessions on Android. | Retain real CSVs, board timings, tested wiring and model version with the results. |
+
+The inverter models continue to use their original three weather inputs and dataset units. The bench measures power delivered to a fixed resistor in milliwatts. The light classifier and the initial reference estimator serve different purposes. [Bench assembly and first trial](docs/PANEL_BENCH.md)
 
 ## Guided solar inspection
 
 Open a public sample or import a compatible inverter CSV. Analyze every reading in chronological order and show expected and recorded power on a selectable chart. Group persistent shortfalls into inspection periods with onset, evidence, recovery, notes and reviewed status. Save recordings locally and export a readable PDF or evidence CSV. Unsupported inverter profiles and recordings without weather receive a raw trace and coverage report. Keep recorded, simulated and sensor observations identifiable.
 
-Use a warm report background, dark ink, amber expected power, teal observed power, DM Sans, labeled navigation, line patterns and a textual reading timeline. The phone has three primary destinations: Report, Light meter and Lab. Keep replay, model comparison and manual measurements accessible inside the Lab.
+Use a warm report background, dark ink, amber expected power, teal observed power, DM Sans, labeled navigation, line patterns and a textual reading timeline. The phone has four destinations: Report, Light meter, Lab and Bench. Keep historical replay, model comparison and manual measurements accessible inside the Lab.
 
 ## Two experiments in one reproducible notebook
 

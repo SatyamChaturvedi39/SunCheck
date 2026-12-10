@@ -111,13 +111,13 @@ fun Dashboard(viewModel: DashboardViewModel) {
                         item { ReplayHeader(state, viewModel) }
                         item { Playback(state.replay, state.busy, viewModel) }
                         item { Result(state.replay.history.lastOrNull(), meta.rules) }
-                        item { PowerChart(state.replay.history) }
+                        if (state.replay.history.isNotEmpty()) item { PowerChart(state.replay.history) }
                         item { LocalTools(viewModel) }
                     }
                     Page.LAB -> {
                         item { LabHeader(state, viewModel) }
                         item { Playback(state.lab, state.busy, viewModel) }
-                        item { PowerChart(state.lab.history, true) }
+                        if (state.lab.history.isNotEmpty()) item { PowerChart(state.lab.history, true) }
                         item { Result(state.lab.history.lastOrNull(), meta.rules) }
                         item { Panel { OutlinedButton(onClick = { viewModel.open(Page.LIGHT) }) { Text("Open Light Lab") } } }
                     }
@@ -148,7 +148,7 @@ private fun Masthead(meta: ModelMetadata?) {
         verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text("SunCheck Edge", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold)
-        Text("Offline solar power analysis · Tensor inference on this device", style = MaterialTheme.typography.bodyMedium,
+        Text("Power estimates run offline on this phone", style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (meta != null) Text("Plant ${meta.plant} · Inverter ${meta.id}", style = MaterialTheme.typography.bodySmall)
     }
@@ -171,7 +171,7 @@ private fun ReplayHeader(state: DashboardState, viewModel: DashboardViewModel) {
     var menu by remember { mutableStateOf(false) }
     Panel {
         Heading("Historical replay")
-        Text("Held-out Kaggle observations at 15-minute intervals. Playback is accelerated.")
+        Text("Replay a real day from this inverter. Step shows the next 15-minute reading. Play advances automatically.")
         Box {
             OutlinedButton(onClick = { menu = true }) { Text("Date ${state.replayDay}  ▾") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -186,7 +186,7 @@ private fun ReplayHeader(state: DashboardState, viewModel: DashboardViewModel) {
 private fun LabHeader(state: DashboardState, viewModel: DashboardViewModel) {
     Panel {
         Heading("Virtual Solar Lab")
-        Text("Hold the recorded weather fixed and reduce the observed power. Use Step to apply the setting to the next reading.")
+        Text("Try Partial shading, then tap Step to see how the inverter would look with half its recorded output. The weather stays the same.")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Preset.entries.forEach { value ->
                 FilterChip(selected = state.preset == value, onClick = { viewModel.preset(value) }, label = { Text(value.label) })
@@ -212,7 +212,7 @@ private fun Playback(feed: Feed, busy: Boolean, viewModel: DashboardViewModel) {
             for (speed in listOf(1, 2, 5)) FilterChip(selected = speed == feed.speed,
                 onClick = { viewModel.speed(speed) }, label = { Text("${speed}×") })
         }
-        Text(if (feed.finished) "End of sequence" else "1× plays one reading per second", style = MaterialTheme.typography.bodySmall)
+        Text(if (feed.finished) "End of sequence" else "${feed.speed}× plays ${feed.speed} ${if (feed.speed == 1) "reading" else "readings"} per second", style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -269,8 +269,8 @@ private fun Metric(title: String, value: String, modifier: Modifier = Modifier) 
 private fun explanation(data: Assessment, rules: Rules): String = when (data.status) {
     Status.INVALID -> "Check that the reading contains finite weather values and nonnegative observed power."
     Status.OUT_OF_RANGE -> "The weather is outside the model’s supported range or saturated during quantization. Assessment is unavailable."
-    Status.EXPECTED_ONLY -> "Actual power is required for a health assessment."
-    Status.LOW_LIGHT -> "Assessment needs irradiation of at least ${number(rules.minIrradiation, 2)} and expected power of at least ${number(rules.minExpected)} dataset units."
+    Status.EXPECTED_ONLY -> "This is the weather estimate. Add the inverter’s measured power to see the difference."
+    Status.LOW_LIGHT -> "Sunlight or expected output is too low for a meaningful comparison. The dash means the loss percentage was skipped."
     Status.NORMAL -> "There is no current underperformance alert. Review the observed and expected values for this reading."
     Status.WATCH -> if (data.reading.source == Source.MANUAL) "Loss reached ${percent(rules.highLoss)}. A single reading supports Watch."
         else "Loss reached ${percent(rules.highLoss)}. ${data.progress} of ${rules.alertSamples} consecutive readings toward inspection."
@@ -376,10 +376,11 @@ private fun Manual(meta: ModelMetadata, state: DashboardState, viewModel: Dashbo
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Panel {
             Heading("Manual analysis")
-            Text("Use readings for inverter ${meta.id} in the dataset’s native units.")
+            Text("Enter sunlight and temperatures to estimate power for inverter ${meta.id}. Use the recording’s sunlight scale. Phone lux uses a different scale.")
+            OutlinedButton(onClick = { irradiation = "0.4"; ambient = "30"; module = "40"; actual = ""; checked = false }) { Text("Try example weather") }
             fields.forEachIndexed { index, field ->
                 OutlinedTextField(field, update[index], Modifier.fillMaxWidth(), label = { Text(names[index]) },
-                    supportingText = { Text(if (index == 3) "Nonnegative dataset power units" else
+                    supportingText = { Text(if (index == 3) "Add measured power in dataset units to compare it with the estimate" else
                         "Training range ${number(meta.min[index], 3)} to ${number(meta.max[index], 3)}") },
                     isError = checked && errors[index], singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
