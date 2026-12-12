@@ -4,7 +4,9 @@ An offline Android solar inspection report and a portable light detector. Open *
 
 ## ESP32 mini panel bench
 
-SunCheck 5 adds the **Bench** tab for offline measurements from the mini panel, BH1750 and INA219. Use the [wiring and first-run guide](docs/PANEL_BENCH.md) for the generated sketch, buzzer, reference capture, Android connection and session export.
+SunCheck 5.1 adds **Lab → Model → Speed, Accuracy and Matrix**. See [the rehearsal guide](docs/DEMO_SCRIPT.md) for the 20-minute evaluation and [results](reports/comparison.json) for the reproducible FP32, PTQ and QAT comparison.
+
+SunCheck 5 adds the **Bench** tab for offline measurements from the mini panel, BH1750 and INA219. Use the [wiring and first-run guide](docs/PANEL_BENCH.md) for the generated sketch, RGB indicator, reference capture, Android connection and session export.
 
 - [Installation and rebuild instructions](docs/BUILD_AND_INSTALL_WINDOWS.md)
 - [Notebook, light model and ESP32 guide](docs/TINYML.md)

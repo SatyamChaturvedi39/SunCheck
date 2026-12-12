@@ -16,8 +16,8 @@ android {
         applicationId = "com.suncheck.edge"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "5.0"
+        versionCode = 7
+        versionName = "5.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "LITERT_VERSION", "\"$liteRtVersion\"")
     }
@@ -57,7 +57,7 @@ dependencies {
 val checkResearchAssets by tasks.registering {
     val assetDir = layout.projectDirectory.dir("src/main/assets/suncheck")
     val required = listOf("solar_int8.tflite", "solar_fp32.tflite", "model_meta.json",
-        "golden_vectors.json", "replay.csv", "metrics.json")
+        "golden_vectors.json", "replay.csv", "metrics.json", "comparison.json", "solar_qat.tflite")
     doLast {
         val light = groovy.json.JsonSlurper().parse(assetDir.file("light.json").asFile) as Map<*, *>
         val lightHash = MessageDigest.getInstance("SHA-256").digest(assetDir.file("light_int8.tflite").asFile.readBytes())

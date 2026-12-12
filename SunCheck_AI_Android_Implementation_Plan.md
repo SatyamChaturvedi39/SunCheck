@@ -4,19 +4,21 @@
 **Course:** TinyThink Sprint — MAI524B-5 | **SDG:** 7 — Clean Energy  
 **New title:** SunCheck Edge: Offline INT8 Solar Power Prediction and Underperformance Detection on Android  
 **Target:** Offline Android phone with an optional USB-powered ESP32-S3 mini panel bench
-**Version:** 5.0, December 2026
-**Cost:** Android-only ₹0. Bench parts budget ₹456 excluding ESP32 and delivery, assuming an existing data cable.
+**Version:** 5.1, December 2026
+**Cost:** Android-only ₹0. Bench parts budget under ₹500 as a target excluding ESP32 and delivery, assuming an existing data cable.
+**December 12 evaluation update.** Keep the assigned project question on the title slide. Compare FP32, post-training INT8 and quantization-aware INT8 on identical held-out examples. Fit an early warning on validation pairs and show its matrix separately from persistent inspection. In Lab → Model, benchmark all three on the same CPU, report median and p95, preserve export and show the provenance and limitations. Keep the light classifier and panel reference separately identified. Use [the recording guide](docs/DEMO_SCRIPT.md) for a three-minute video and 20-minute slot. The pinout now excludes the buzzer.
+
 **Current release scope.** The APK is the primary deployment. The notebook emits the ESP32-S3 panel monitor sketch and headers. Sections 0 through 15 document the original phone-only baseline. Where the baseline conflicts with this release overview, use this overview. Measured outcomes belong in [implementation status](IMPLEMENTATION_STATUS.md).
 
 ## Mini panel bench release
 
-The Android app remains usable independently at ₹0. The optional physical bench adds BLE, an ESP32-S3 sketch, measurements and a buzzer. This release overview supersedes the hardware and BLE exclusions in the original baseline below.
+The Android app remains usable independently at ₹0. The optional physical bench adds BLE, an ESP32-S3 sketch, measurements and an onboard RGB indicator. This release overview supersedes the hardware and BLE exclusions in the original baseline below.
 
 | Stage | Deliverable | Acceptance check |
 |---|---|---|
-| Assemble | ESP32-S3, BH1750, INA219 R100, 6 V 80 mA panel, 100 Ω 2 W resistor, 3.3 V active buzzer, breadboard and jumpers. Parts budget ₹456 excluding the board, existing USB cable and delivery. | In steady light the phone sees lux, positive current and load voltage. Measured current should approximately agree with load voltage divided by 100 Ω. |
+| Assemble | ESP32-S3, BH1750, INA219 R100, 6 V 80 mA panel, 100 Ω 2 W resistor, breadboard and jumpers. Parts budget under ₹500 as a target excluding the board, existing USB cable and delivery. | In steady light the phone sees lux, positive current and load voltage. Measured current should approximately agree with load voltage divided by 100 Ω. |
 | Acquire | Sample once per second. Run the station-trained INT8 brightness classifier on the ESP32. Send local BLE telemetry to the optional Bench tab. | Unplugging either sensor shows unavailable measurements and suppresses alerts. A disconnected board clears the live display. |
-| Establish a reference | With the panel uncovered, capture eight stable bright readings. Estimate expected load power proportionally to lux within ±20% of reference light. The reference lasts until restart or successful recalibration. | Compare normal, panel-only shading, both dimmed and recovery. The buzzer sounds once after three successive readings at least 30% below reference. Three readings at or above 90% of reference clear the alert. These are initial bench settings awaiting validation. |
+| Establish a reference | With the panel uncovered, capture eight stable bright readings. Estimate expected load power proportionally to lux within ±20% of reference light. The reference lasts until restart or successful recalibration. | Compare normal, panel-only shading, both dimmed and recovery. The red LED lights after three successive readings at least 30% below reference. Three readings at or above 90% of reference clear the alert. These are initial bench settings awaiting validation. |
 | Collect | Save labelled sessions locally, step through their measurements, and export CSV including lux, voltage, current, measured power, reference estimate and state. | Check timestamps, units, missing values, labels and repeatability. Store the trial conditions and panel orientation alongside each export. |
 | Train the panel profile after collection | Collect uncovered, panel-shaded and both-dimmed runs across multiple days and light levels using the same load and geometry. Hold out complete days. Fit expected mW on uncovered training data using lux only. Compare a simple calibrated baseline with a small fully INT8 regressor. | Select alert and recovery settings on validation days. On independent test days report mW error, false alerts, detection delay, size, RAM and target latency. Publish a separately identified power-model header and golden input/output fixtures only after evaluation. |
 | Verify hardware | Flash the exact build to the target, run the four physical conditions, repeat after restart and disconnect/reconnect, and replay the captured sessions on Android. | Retain real CSVs, board timings, tested wiring and model version with the results. |

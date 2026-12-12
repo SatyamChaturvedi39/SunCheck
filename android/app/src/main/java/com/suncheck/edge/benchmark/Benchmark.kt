@@ -26,11 +26,11 @@ fun benchmark(context: Context, meta: ModelMetadata, candidates: List<Weather>):
     val inputs = candidates.filter { weather -> meta.supported(weather) &&
         meta.standardized(weather).none { quantize(it, tensor.scale, tensor.zero).clipped } }
     check(inputs.isNotEmpty()) { "The benchmark has no supported weather vectors." }
-    val specs = mapOf("int8" to meta.int8, "fp32" to meta.fp32)
+    val specs = mapOf("int8" to meta.int8, "fp32" to meta.fp32, "qat" to meta.qat)
     val records = specs.keys.associateWith { mutableListOf<Run>() }
     val order = JSONArray()
     repeat(RUNS) { index ->
-        val sequence = if (index % 2 == 0) listOf("int8", "fp32") else listOf("fp32", "int8")
+        val sequence = specs.keys.drop(index) + specs.keys.take(index)
         order.put(JSONArray(sequence))
         for (key in sequence) records.getValue(key) += runModel(context, meta, specs.getValue(key), inputs)
     }
@@ -52,7 +52,7 @@ fun benchmark(context: Context, meta: ModelMetadata, candidates: List<Weather>):
             })))
     }
     val emulator = Build.FINGERPRINT.contains("generic") || Build.HARDWARE.contains("ranchu") || Build.MODEL.contains("sdk_gphone")
-    return JSONObject().put("schema_version", 1).put("timestamp_utc", Instant.now().toString())
+    return JSONObject().put("schema_version", 2).put("timestamp_utc", Instant.now().toString())
         .put("device", "${Build.MANUFACTURER} ${Build.MODEL}").put("emulator", emulator)
         .put("android", Build.VERSION.RELEASE).put("api", Build.VERSION.SDK_INT)
         .put("abi", Build.SUPPORTED_ABIS.firstOrNull()).put("app_version", BuildConfig.VERSION_NAME)

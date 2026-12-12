@@ -30,6 +30,7 @@ data class Rules(
     val alertSamples: Int,
     val recoverySamples: Int,
     val minutes: Long = 15,
+    val warningLoss: Double = highLoss,
 )
 
 enum class Status(val label: String) {
@@ -45,6 +46,7 @@ data class Assessment(
     val performance: Double? = null,
     val progress: Int = 0,
     val explanation: String? = null,
+    val warning: Boolean = false,
 )
 
 class Detector(private val rules: Rules) {
@@ -113,7 +115,8 @@ class Detector(private val rules: Rules) {
             }
         }
         val progress = if (status == Status.RECOVERING) low else high
-        return Assessment(reading, status, validExpected, loss, validActual / validExpected, progress).also { last = it }
+        return Assessment(reading, status, validExpected, loss, validActual / validExpected, progress,
+            warning = validExpected - validActual >= rules.warningLoss * validExpected).also { last = it }
     }
 }
 

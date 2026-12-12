@@ -8,14 +8,11 @@
 #include "light_state.h"
 #include "panel_monitor.h"
 
-// ESP32-S3 DevKitC-1. Active-low 3.3 V buzzer module on GPIO4.
-#ifndef SUNCHECK_BUZZER_ON
-#define SUNCHECK_BUZZER_ON LOW
-#endif
+// ESP32-S3 DevKitC-1, onboard RGB and BLE alerts.
 #ifndef SUNCHECK_RGB_PIN
 #define SUNCHECK_RGB_PIN 38
 #endif
-constexpr uint8_t kLight = 0x23, kPower = 0x40, kBuzzer = 4;
+constexpr uint8_t kLight = 0x23, kPower = 0x40;
 constexpr char serviceId[] = "ba809650-30f9-4504-b753-313d53554e43";
 constexpr char sampleId[] = "ba809651-30f9-4504-b753-313d53554e43";
 alignas(16) static uint8_t arena[8192];
@@ -52,7 +49,6 @@ void putWord(uint8_t* packet, int pos, uint16_t word) {
 }
 void setup() {
   Serial.begin(115200);
-  digitalWrite(kBuzzer, !SUNCHECK_BUZZER_ON); pinMode(kBuzzer, OUTPUT);
   pinMode(0, INPUT_PULLUP);
   Wire.begin(8, 9); Wire.setTimeOut(100);
   command(kLight, 0x10); configurePower();
@@ -107,9 +103,6 @@ void loop() {
   putWord(packet,8,mv); putWord(packet,10,deciMa);
   putWord(packet,12,panel.expected < 0 ? 65535 : lroundf(panel.expected * 10));
   telemetry->setValue(packet,sizeof(packet));
-  if (panel.beep) {
-    digitalWrite(kBuzzer,SUNCHECK_BUZZER_ON); delay(150); digitalWrite(kBuzzer,!SUNCHECK_BUZZER_ON);
-  }
   const unsigned long elapsed = millis() - start;
   if (elapsed < 1000) delay(1000 - elapsed);
 }

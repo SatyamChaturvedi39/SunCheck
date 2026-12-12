@@ -43,7 +43,7 @@ Pass `-PythonExe`, `-JavaHome`, or `-AndroidSdk` for custom installation locatio
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -JavaHome 'C:\Path\To\JDK17' -AndroidSdk 'C:\Path\To\Android\Sdk'
 ```
 
-The script downloads the pinned Python dependencies, obtains the original dataset using Kaggle’s public endpoint, trains and exports both models, verifies assets, runs tests, and assembles the debug APK. If the dataset endpoint is unavailable, download the original Plant 1 generation and weather CSVs from the linked Kaggle data card, place them in `data\raw`, and rerun. The expected filenames are `Plant_1_Generation_Data.csv` and `Plant_1_Weather_Sensor_Data.csv`.
+The script downloads the pinned Python dependencies, obtains the original dataset using Kaggle’s public endpoint, trains and exports the three power variants and light model, verifies assets, runs tests, and assembles the debug APK. If the dataset endpoint is unavailable, download the original Plant 1 generation and weather CSVs from the linked Kaggle data card, place them in `data\raw`, and rerun. The expected filenames are `Plant_1_Generation_Data.csv` and `Plant_1_Weather_Sensor_Data.csv`.
 
 The equivalent training commands, with a populated `.venv`, are:
 
@@ -54,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipTraining
 ```
 
 To build and run the actual Android instrumentation tests, connect the phone or start an emulator, then use `powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipTraining -Connected`. Gradle collects `instrumented-benchmark.json` under `android\app\build\outputs\connected_android_test_additional_output`. The Model screen exports a fresh benchmark directly on the phone.
-## Update an existing SunCheck installation to version 5
+## Update an existing SunCheck installation to version 5.1
 
 1. In the project folder, open `dist` and copy **SunCheck-Edge-debug.apk** to **Downloads** on the phone.
 2. In the phone’s Files app, open that APK and tap **Update**. If Android asks, enable **Allow from this source** for Files, then return to the installer. Install over the current copy to retain local recordings.

@@ -100,7 +100,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 val (cached, saved) = withContext(worker) {
                     val recorded = runCatching { JSONObject(benchmarkFile.readText()) }.getOrNull()?.takeIf {
                         it.optJSONObject("models")?.optJSONObject("int8")?.optString("hash") == meta.int8.hash &&
-                            it.optJSONObject("models")?.optJSONObject("fp32")?.optString("hash") == meta.fp32.hash
+                            it.optJSONObject("models")?.optJSONObject("fp32")?.optString("hash") == meta.fp32.hash &&
+                            it.optJSONObject("models")?.optJSONObject("qat")?.optString("hash") == meta.qat.hash &&
+                            it.optString("app_version") == BuildConfig.VERSION_NAME
                     }
                     recorded to history.load()
                 }

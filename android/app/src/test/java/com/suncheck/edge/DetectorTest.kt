@@ -25,6 +25,16 @@ class DetectorTest {
     private fun reading(step: Int, actual: Double?, source: Source = Source.REPLAY) =
         Reading("$step", day.plusMinutes(15L * step), weather, actual, source)
 
+    @Test fun earlyWarningDoesNotAdvanceInspectionOrScoreMissingValues() {
+        val d = Detector(Rules(.05, 10.0, .20, .10, 3, 2, warningLoss = .07))
+        assertTrue(!d.assess(reading(0, 93.1), expectation).warning)
+        val result = d.assess(reading(1, 92.9), expectation)
+        assertTrue(result.warning)
+        assertEquals(0, result.progress)
+        assertTrue(!d.assess(reading(2, null), expectation).warning)
+        assertTrue(!d.assess(reading(3, 0.0), Prediction(5.0)).warning)
+    }
+
     @Test fun persistenceIgnoresDuplicatesAndRecoversOnExactBoundary() {
         assertEquals(Status.WATCH, detector.assess(reading(0, 75.0), expectation).status)
         assertEquals(1, detector.assess(reading(0, 1.0), expectation).progress)

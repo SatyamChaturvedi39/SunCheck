@@ -103,7 +103,7 @@ fun Dashboard(viewModel: DashboardViewModel) {
         key(state.page) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (state.page != Page.LAB) item { Masthead(meta) }
+                if (state.page != Page.LAB && state.page != Page.MODEL) item { Masthead(meta) }
                 state.error?.let { error -> item { Panel { Text(error, color = MaterialTheme.colorScheme.error) } } }
                 if (meta == null && state.error == null) item { CircularProgressIndicator() }
                 if (meta != null) when (state.page) {
@@ -236,7 +236,7 @@ internal fun Result(data: Assessment?, rules: Rules) {
             Status.WATCH, Status.RECOVERING -> MaterialTheme.colorScheme.primaryContainer
             else -> MaterialTheme.colorScheme.secondaryContainer
         }, shape = RoundedCornerShape(12.dp)) {
-            Text(data.status.label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = FontWeight.Bold,
+            Text(if (data.warning && data.status == Status.NORMAL) "Early warning" else data.status.label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = FontWeight.Bold,
                 color = when (data.status) {
                     Status.INSPECT, Status.INVALID -> MaterialTheme.colorScheme.onErrorContainer
                     Status.WATCH, Status.RECOVERING -> MaterialTheme.colorScheme.onPrimaryContainer
@@ -251,7 +251,10 @@ internal fun Result(data: Assessment?, rules: Rules) {
         Text("Power in dataset units", style = MaterialTheme.typography.bodySmall)
         data.performance?.let { Text("Observed / expected ${percent(it)}", style = MaterialTheme.typography.bodySmall) }
         HorizontalDivider()
-        Text(explanation(data, rules))
+        if (data.warning) Text("Early warning · Output is at least ${percent(rules.warningLoss)} below the estimate.",
+            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        if (data.warning && data.status == Status.NORMAL) Text("Check the next reading. Inspection needs ${rules.alertSamples} consecutive losses of ${percent(rules.highLoss)} or more.")
+        else Text(explanation(data, rules))
         val weather = data.reading.weather
         Text("Irradiation ${number(weather.irradiation, 3)} dataset units · Ambient ${number(weather.ambient)} °C · Module ${number(weather.module)} °C",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -413,50 +416,167 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
             }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Panel {
-            Heading("Model and benchmark")
-            Text("209 parameters · Bundled LiteRT ${BuildConfig.LITERT_VERSION} · CPU, one thread")
-            Text("INT8 ${meta.int8.bytes} bytes · FP32 ${meta.fp32.bytes} bytes")
-            Text("INT8 SHA-256 ${meta.int8.hash}", style = MaterialTheme.typography.bodySmall)
-            Button(onClick = viewModel::runBenchmark, enabled = !state.busy) {
-                Text(if (state.benchmarking) "Measuring…" else "Run device benchmark")
-            }
-            if (result == null) Text("Inference timing and memory appear after a benchmark run.")
-            if (result != null) {
-                Text("${result.getString("device")} · Android ${result.getString("android")}" +
-                    if (result.getBoolean("emulator")) " · Emulator" else " · Physical device")
-                Text("${result.getInt("runs_per_model")} runs · ${result.getInt("timed_per_run")} timed calls per run · APK ${result.getLong("apk_bytes")} bytes",
-                    style = MaterialTheme.typography.bodySmall)
-                val models = result.getJSONObject("models")
-                for (name in listOf("int8", "fp32")) {
-                    val model = models.getJSONObject(name)
-                    HorizontalDivider()
-                    Text(name.uppercase(Locale.ROOT), fontWeight = FontWeight.Bold)
-                    Text("Inference ${timing(model, "inference")}\nEnd-to-end ${timing(model, "end_to_end")}\nInterpreter load ${timing(model, "load")}")
-                    val run = model.getJSONArray("runs").getJSONObject(0)
-                    if (!run.isNull("process_pss_after_kib")) Text("Process PSS ${number(run.getInt("process_pss_after_kib") / 1024.0)} MiB (first run)")
-                }
-                OutlinedButton(onClick = { export.launch("suncheck-benchmark.json") }) { Text("Export benchmark JSON") }
-                exported?.let { Text(it) }
+    val comparison = state.metrics?.getJSONObject("comparison") ?: return
+    val all = comparison.getJSONObject("models")
+    val variants = linkedMapOf("fp32" to "FP32", "int8" to "PTQ", "qat" to "QAT")
+    var section by rememberSaveable { mutableStateOf("Speed") }
+    var variant by rememberSaveable { mutableStateOf("int8") }
+    var inspect by rememberSaveable { mutableStateOf(false) }
+    val chosen = all.getJSONObject(variant)
+    val warning = chosen.getJSONObject("warning")
+    val tone = MaterialTheme.colorScheme
+    val small = MaterialTheme.typography.bodySmall
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Model lab", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (label in listOf("Speed", "Accuracy", "Matrix")) {
+                FilterChip(selected = section == label, onClick = { section = label }, label = { Text(label) })
             }
         }
-        state.metrics?.let { report ->
+        if (section == "Speed") {
             Panel {
-                Heading("Held-out laptop evaluation")
-                val dates = report.getJSONObject("test_dates")
-                Text("${dates.getString("first")} to ${dates.getString("last")} · ${dates.getInt("rows")} readings")
-                val rows = report.getJSONObject("regression")
-                for (name in listOf("linear", "fp32", "int8")) {
-                    val row = rows.getJSONObject(name).getJSONObject("all")
-                    Text("${name.uppercase(Locale.ROOT)}  MAE ${number(row.getDouble("mae"))} · RMSE ${number(row.getDouble("rmse"))} · R² ${number(row.getDouble("r2"), 3)}")
+                Heading("Device benchmark")
+                Text("Compare the same weather readings on one CPU thread. Each model runs 600 timed predictions.")
+                Button(onClick = viewModel::runBenchmark, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.benchmarking) "Measuring…" else "Run device benchmark")
                 }
-                Text("Power errors use dataset units. Fault simulation used ${report.getInt("fault_windows")} paired windows.",
-                    style = MaterialTheme.typography.bodySmall)
+                if (result != null) {
+                    Text("${result.getString("device")} · Android ${result.getString("android")}" +
+                        if (result.getBoolean("emulator")) " · Emulator" else " · Physical device", style = small)
+                    val timings = result.getJSONObject("models")
+                    fun us(key: String, metric: String) = timings.getJSONObject(key).getJSONObject("inference").getDouble(metric) / 1000
+                    val maxTime = variants.keys.maxOf { us(it, "median_ns") }.coerceAtLeast(.001)
+                    Text("Inference time · shorter is faster", fontWeight = FontWeight.Bold)
+                    for ((key, label) in variants) {
+                        val median = us(key, "median_ns")
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(label, fontWeight = FontWeight.Bold)
+                            Text("${number(median, 2)} µs median   ${number(us(key, "p95_ns"), 2)} µs p95", style = small)
+                        }
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { (median / maxTime).toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp),
+                            color = if (key == "int8") tone.primary else tone.secondary)
+                    }
+                    Text("95% of calls finished within the p95 time. Tiny networks can run faster in float.", style = small)
+                    OutlinedButton(onClick = { export.launch("suncheck-benchmark.json") }) { Text("Export benchmark JSON") }
+                    exported?.let { Text(it) }
+                }
             }
+        }
+        if (section == "Matrix") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!inspect, { inspect = false }, label = { Text("Early warning") })
+                FilterChip(inspect, { inspect = true }, label = { Text("Inspection") })
+            }
+        }
+        if (section == "Matrix" && inspect) {
+            Text("PTQ · Inspection requires ${meta.rules.alertSamples} consecutive losses of ${percent(meta.rules.highLoss)} or more.")
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((key, label) in variants) FilterChip(variant == key, { variant = key }, label = { Text(label) })
+            }
+            Text(when (variant) {
+                "int8" -> "PTQ · Signed INT8 after training · App default"
+                "qat" -> "QAT · Signed INT8 with quantization-aware fine-tuning"
+                else -> "FP32 · Original model before quantization"
+            }, color = tone.secondary, fontWeight = FontWeight.SemiBold)
+        }
+        when (section) {
+            "Matrix" -> {
+                val counts = if (inspect) comparison.getJSONObject("inspection") else warning
+                Panel {
+                    Heading("Confusion matrix")
+                    Text("${rate(counts,"accuracy")} correct", style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold, color = tone.secondary)
+                    Text("Rows show the test condition. Columns show the app decision.", style = small)
+                    val columns = listOf("Test input", "No flag", "Flag")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        columns.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge) }
+                    }
+                    for ((title, keys) in listOf("Original" to listOf("tn","fp"), "Loss added" to listOf("fn","tp"))) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                            for (key in keys) {
+                                val correct = key == "tn" || key == "tp"
+                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
+                                    color = if (correct) tone.secondaryContainer else tone.errorContainer) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        Text(counts.getInt(key).toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                        Text(key.uppercase(Locale.ROOT), style = small)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("${counts.getInt("fn")} added losses missed. ${counts.getInt("fp")} original readings flagged.")
+                    Text("Precision ${rate(counts,"precision")}   ·   Recall ${rate(counts,"recall")}")
+                    Text("F1 ${rate(counts,"f1")}   ·   Specificity ${rate(counts,"specificity")}")
+                    if (!inspect) {
+                        HorizontalDivider()
+                        Text("Detection by simulated loss", fontWeight = FontWeight.Bold)
+                        val rates = counts.getJSONObject("recall_by_loss")
+                        for (level in listOf("10","20","35","50")) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("$level%", style = small)
+                                androidx.compose.material3.LinearProgressIndicator(progress = { rates.getDouble(level).toFloat() }, modifier = Modifier.weight(1f))
+                                Text(rate(rates, level), style = small)
+                            }
+                        }
+                    }
+                }
+            }
+            "Accuracy" -> {
+                Panel {
+                    Heading("Early warning accuracy")
+                    for ((key, label) in variants) {
+                        val model = all.getJSONObject(key)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(label, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                            Text("${model.getInt("bytes")} B", style = small)
+                            Text(rate(model.getJSONObject("warning"),"accuracy"), style = MaterialTheme.typography.titleLarge,
+                                color = if (variant == key) tone.primary else tone.onSurface)
+                        }
+                    }
+                    Text("Validation selected a ${percent(meta.rules.warningLoss)} shortfall for the first warning. An inspection needs a larger, sustained drop.")
+                }
+                Panel {
+                    val regression = chosen.getJSONObject("regression")
+                    Heading("${variants[variant]} power prediction")
+                    Text("${regression.getInt("rows")} real test readings · June 12–17, 2020")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Metric("MAE", number(regression.getDouble("mae")), Modifier.weight(1f))
+                        Metric("RMSE", number(regression.getDouble("rmse")), Modifier.weight(1f))
+                        Metric("R²", number(regression.getDouble("r2"), 4), Modifier.weight(1f))
+                    }
+                    Text("MAE is the average absolute error in dataset power units. RMSE gives larger misses more weight. R² measures how much variation the model explains.", style = small)
+                    HorizontalDivider()
+                    Text("Irradiation, air and panel temperature feed two hidden layers of 16 and 8 neurons. One output estimates DC power for this inverter.")
+                    Text("209 parameters · Chronological split\n2,101 training rows · 480 validation · 574 test", style = small)
+                    Text("Source · Anik Kannal, Solar Power Generation Data, Kaggle", style = small)
+                }
+            }
+            else -> Panel {
+                Heading("${variants[variant]} details")
+                Text("${chosen.getInt("bytes")} bytes · 209 parameters · LiteRT ${BuildConfig.LITERT_VERSION}")
+                if (result != null) {
+                    val model = result.getJSONObject("models").getJSONObject(variant)
+                    Text("End-to-end ${timing(model, "end_to_end")}\nInterpreter load ${timing(model, "load")}")
+                    val run = model.getJSONArray("runs").getJSONObject(0)
+                    if (!run.isNull("process_pss_after_kib")) Text("Whole process PSS ${number(run.getInt("process_pss_after_kib") / 1024.0)} MiB · first run", style = small)
+                    Text("3 rounds per model · 20 warm-ups then 200 timed calls · Rotating order · APK ${result.getLong("apk_bytes")} bytes", style = small)
+                }
+                Text("SHA-256 ${chosen.getString("sha256")}", style = small)
+            }
+        }
+        if (section != "Speed") Panel {
+            Heading("What the test measures")
+            Text("${comparison.getInt("pairs")} original readings paired with simulated drops. The test reuses ${comparison.getInt("windows")} time windows for losses lasting 1, 3 or 6 readings.")
+            Text("These are offline test results. Original readings may already contain faults. The flags cannot identify dirt or prove a panel is covered.", style = small)
         }
     }
 }
+
+private fun rate(row: JSONObject, key: String) = "${number(row.getDouble(key) * 100, 2)}%"
 
 private fun timing(model: JSONObject, key: String): String = model.getJSONObject(key).let {
     "${number(it.getDouble("median_ns") / 1e6, 3)} ms median · ${number(it.getDouble("p95_ns") / 1e6, 3)} ms p95"

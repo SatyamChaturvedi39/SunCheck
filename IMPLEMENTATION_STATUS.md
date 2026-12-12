@@ -1,5 +1,25 @@
 # Implementation status
 
+## SunCheck 5.1, December 12, 2026
+
+- The pinned local Python run completed all ten code cells, including 24 epochs of simulated 8-bit fine-tuning with validation selection at epoch 15. The initial concurrent export exhausted memory. Closing the AVD during training and reducing TensorFlow threads allowed the full run to finish. [Executed notebook](dist/ETE/SunCheck_TinyML_executed.ipynb) and [log](reports/logs/nb51b.log).
+- [Comparison](reports/comparison.json) uses a validation-selected 7% warning threshold and the original 1,096 matched pairs from 33 reused test windows. Warning accuracy was 85.95% FP32, 86.04% PTQ and 85.90% QAT. PTQ remains the default. The warning produced 928 TN, 168 FP, 138 FN and 958 TP. Sustained PTQ inspection still scored 62.27% with 52 flagged controls and 321 flagged injections. The power network estimates DC power for one inverter. Neither decision identifies dirt. Tests use simulated labels and previously examined test dates.
+- Verified all 35 notebook manifest entries, four models and the comparison JSON against the published files or APK. SHA-256 for version 5.1, code 7, is `f5969ea03df66c1ae2a68d7bb78a66be9d1a16b5cf23c16631d2821b2f3c964e`. [12 Python tests](reports/logs/pytest51.log) and [6 Android JVM tests](reports/logs/compile51.log) passed. The offline build used Gradle with JDK 17.
+- [ESP32-S3 build](reports/logs/arduino51.log) succeeded without a buzzer. Program storage is 980,609 bytes and global data 53,316 bytes. The host panel state test passed. The board, physical Bluetooth link and phone-specific latency need a real-device trial.
+- All 10 [instrumentation tests](reports/logs/android-tests-51.log) passed on API 35 x86_64. [Benchmark](reports/android_benchmark51.json) medians for FP32, PTQ and QAT were 91.20, 91.95 and 114.70 µs across 600 calls per variant. Emulator system processes timed out during startup under heavy load. After waiting, the app ran a separate benchmark and the UI walkthrough confirmed [Speed](reports/screenshots/model-speed51.png), [Accuracy](reports/screenshots/model-accuracy51.png), QAT and [PTQ matrices](reports/screenshots/model-matrix-detail51.png) and [Inspection](reports/screenshots/model-inspection51.png). The timing ranking varied across runs. These numbers cannot establish phone performance.
+- [Recording, installation, submission and 20-minute rehearsal](docs/DEMO_SCRIPT.md). The deck follows the course cap of five slides. Verify the allotted title and deployment approval. Personal identification, hardware evidence, recorded video and submission remain with the student.
+
+## Earlier 5.0 ETE rehearsal, December 12, 2026
+
+- Ran the primary training notebook in an isolated local copy using the pinned Python environment and cached source files. All three rebuilt TFLite models matched the APK assets byte for byte. The earlier notebook included a final per-class evaluation cell. The newer 5.1 notebook supersedes this run. [Training log](reports/logs/ete-notebook.log)
+- For each model, 1,096 eligible injected observations and their 1,096 matched controls gave 321 active alerts on injected rows and 52 on controls. Injection precision was 86.06%, recall 29.29% and F1 0.437. These repeated-window scores measure responses to controlled intervention labels. [Rehearsal and submission guide](docs/DEMO_SCRIPT.md)
+- Verified the local source and output archive opens without ZIP errors. Instructor approval, student phone timing, video, slides, course links and submission remain separate student actions.
+
+## Public lux-to-power experiment and bench collection, December 11, 2026
+
+- Ran the standalone [Colab notebook](SunCheck_Lux_to_Power.ipynb) locally with TensorFlow 2.19.1 on the authors’ real 4,065-row CSV. Source SHA-256 and splits are recorded in the [generated profile](artifacts/lux_power_public/profile.json). On 496 supported held-out readings the linear, FP32 and signed INT8 mean absolute errors were 373.14, 114.03 and 116.05 mW respectively. Nine additional test readings exceeded the supported lux range. On positive-lux held-out readings INT8 MAE was 179.88 mW.
+- Exported an independent public-system model bundle. The notebook can fit a separate bench profile from labelled SunCheck exports. Physical bench performance and Colab-host execution remain unverified. [Dataset and one-day protocol](docs/LUX_POWER_ONE_DAY.md)
+
 ## SunCheck 5.0 mini panel bench, December 10, 2026
 
 - The complete ESP32-S3 sketch cross-compiled with Espressif core 2.0.17. The linker reports 980,701 bytes of program storage (74%) and 53,316 bytes of global data (16%). [Firmware build log](reports/logs/esp32-bench-final.log)

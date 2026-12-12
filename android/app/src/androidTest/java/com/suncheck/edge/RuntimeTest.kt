@@ -86,7 +86,7 @@ class RuntimeTest {
     @Test fun recordsRealAndroidBenchmark() {
         val output = benchmark(context, meta, source.replay().map { it.weather })
         val models = output.getJSONObject("models")
-        for (name in listOf("int8", "fp32")) {
+        for (name in listOf("int8", "fp32", "qat")) {
             val timing = models.getJSONObject(name).getJSONObject("inference")
             assertEquals(600, timing.getInt("samples"))
             assertTrue(timing.getDouble("p95_ns") > 0)

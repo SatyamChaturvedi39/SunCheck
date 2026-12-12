@@ -23,6 +23,7 @@ data class ModelMetadata(
     val rules: Rules,
     val int8: ModelSpec,
     val fp32: ModelSpec,
+    val qat: ModelSpec,
     val replayDay: String,
     val labStart: String,
     val cloudyStart: String,
@@ -70,6 +71,14 @@ class Assets(private val manager: AssetManager) {
         require(List(features.length()) { features.getString(it) } == listOf("irradiation", "ambient_temperature", "module_temperature"))
     }
 
+    val comparison = JSONObject(verified("comparison.json").decodeToString()).also {
+        require(it.getInt("schema") == 1)
+        for (key in listOf("int8", "fp32", "qat")) {
+            val entry = it.getJSONObject("models").getJSONObject(key)
+            require(entry.getString("sha256") == json.getJSONObject("asset_hashes").getString(entry.getString("file")))
+        }
+    }
+
     val metadata: ModelMetadata = run {
         val detector = json.getJSONObject("detector")
         val powerRef = json.getDouble("p_scale").also { require(it.isFinite() && it > 0) }
@@ -85,8 +94,9 @@ class Assets(private val manager: AssetManager) {
         ModelMetadata(json.getString("inverter_id"), json.getString("plant_id"), powerRef, mean, std, min, max,
             Rules(detector.getDouble("min_irradiation"), detector.getDouble("min_expected_normalized") * powerRef,
                 detector.getDouble("high_loss"), detector.getDouble("recovery_loss"),
-                detector.getInt("alert_samples"), detector.getInt("recovery_samples"), json.getLong("sample_minutes")),
-            spec(models.getJSONObject("int8")), spec(models.getJSONObject("fp32")),
+                detector.getInt("alert_samples"), detector.getInt("recovery_samples"), json.getLong("sample_minutes"),
+                comparison.getDouble("threshold").also { require(it > 0 && it < 1) }),
+            spec(models.getJSONObject("int8")), spec(models.getJSONObject("fp32")), spec(comparison.getJSONObject("models").getJSONObject("qat")),
             json.getString("replay_day"), json.getString("lab_start"), json.getString("cloudy_start"),
             linear.getDouble("slope"), linear.getDouble("intercept"),
             List(virtual.length()) { index -> virtual.getJSONArray(index).let { Weather(it.getDouble(0), it.getDouble(1), it.getDouble(2)) } })
@@ -101,6 +111,7 @@ class Assets(private val manager: AssetManager) {
     }
 
     fun metrics(): JSONObject = JSONObject(verified("metrics.json").decodeToString()).also { metrics ->
+        metrics.put("comparison", comparison)
         val hashes = metrics.getJSONObject("model_hashes")
         require(hashes.getString("int8") == metadata.int8.hash && hashes.getString("fp32") == metadata.fp32.hash)
     }

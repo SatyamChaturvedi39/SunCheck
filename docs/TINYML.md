@@ -1,6 +1,8 @@
-# Building and demonstrating SunCheck v4
+# Building and demonstrating SunCheck 5.1
 
 ## Android
+
+The full [notebook](../SunCheck_TinyML.ipynb) includes [quantization-aware fine-tuning](../ml/compare.py) and saves comparison.json plus solar_qat.tflite alongside the original exports. Run the entire notebook from the repository root. If you rebuild individual steps, run ml/compare.py after ml/generate_demo_assets.py to refresh the comparison hashes and keep the light assets. [Evaluation and rehearsal](DEMO_SCRIPT.md) explains why the active inspection and early warning have different scores.
 
 Install the debug APK over the previous SunCheck installation using the same debug signing key. On Windows with USB debugging enabled and the phone authorized, run these commands from the project root.
 
@@ -17,7 +19,7 @@ You can also copy the APK to Downloads on an Android 7.0 or newer phone and open
 2. Open **Explore sample day → Simulated shading**. Six successive recorded outputs have been reduced by 50% with the original weather held fixed. Tap the shaded interval or the inspection period, review its evidence, enter a note and save. Use **Save PDF** for a readable summary or **Export CSV** for the source readings and model outputs.
 3. Choose **Import recording** for local data. The minimum columns are `timestamp,plant_id,inverter_id,actual_dc_power`. Add `irradiation,ambient_temperature,module_temperature` for inference. The accepted primary profile is Plant 4135001, inverter bvBOhCH3iADSZry, with the source dataset units. Use ordered ISO local timestamps on quarter-hour boundaries. Use one plant and inverter per file. See the full [CSV format](CSV_FORMAT.md). Unknown inverters support recorded output and coverage review.
 4. Open **Light meter** and choose **Phone sensor** or **Recorded day**. The recorded example is real SRRL illuminance sampled every half hour on 7 October 2024 and replayed rapidly. The same classifier processes either input. The light indicator measures local brightness. A bright lamp can activate it.
-5. Open **Lab → Model → Run device benchmark** to measure the solar INT8 and FP32 models on your device. Use **Fault lab** for the interactive three-trace simulation.
+5. Open **Lab → Model → Speed → Run device benchmark** to measure FP32, PTQ and QAT on your device. Use **Fault lab** for the interactive three-trace simulation.
 
 ## Training and export
 
@@ -47,6 +49,6 @@ The build target is ESP32-S3-DevKitC-1 v1.1, Espressif Arduino core **2.0.17**, 
 arduino-cli compile --fqbn esp32:esp32:esp32s3 --build-path .cache/arduino-v4 --output-dir dist/esp32 SunCheckLight
 ```
 
-The bench firmware samples once a second and publishes measurements over Bluetooth LE. Use the board revision and buzzer polarity specified in the wiring guide. Physical board measurements require a bench trial.
+The bench firmware samples once a second and publishes measurements over Bluetooth LE. Use the board revision and RGB pin specified in the wiring guide. Physical board measurements require a bench trial.
 
 The host parity test takes the installed Arduino library directory as its argument. From a Linux shell with GCC and Python, run `python3 ml/host/verify.py /path/to/Chirale_TensorFLowLite`. It builds a desktop Micro interpreter from that runtime revision and runs the notebook's fixtures with the generated header and transition logic. Host arena use, target global storage and physical-device memory are distinct measurements.

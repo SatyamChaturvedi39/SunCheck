@@ -9,11 +9,10 @@ struct PanelMonitor {
   float referenceLux = 0, referenceMw = 0;
   float sumLux = 0, sumMw = 0, firstLux = 0, expected = -1;
   int collected = -1, low = 0, recovered = 0;
-  bool active = false, beep = false;
+  bool active = false;
   void resetRun() { low = recovered = 0; active = false; }
   void startReference() { collected = 0; sumLux = sumMw = 0; resetRun(); }
   PanelStatus step(bool valid, bool bright, float lux, float mw) {
-    beep = false;
     expected = -1;
     if (!valid || !bright || lux <= 0) {
       collected = -1; resetRun();
@@ -40,7 +39,7 @@ struct PanelMonitor {
       if (recovered >= 3) resetRun();
     } else {
       low = mw * 100 <= expected * 70 ? low + 1 : 0;
-      if (low >= 3) { active = true; beep = true; }
+      if (low >= 3) { active = true; }
     }
     return active ? InspectPanel : low ? WatchDrop : Tracking;
   }
