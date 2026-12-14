@@ -1,5 +1,7 @@
 # SunCheck hardware setup and test guide
 
+**Classic ESP32 without a light sensor or load resistor?** Skip the S3 wiring below. See the separate [USB voltage demo and filming guide](../dist/ETE/ESP32_VOLTAGE_DEMO.html) and confirm the board and sensor markings first.
+
 Use this guide for the **ESP32-S3 DevKitC-1 mini-panel bench** and **SunCheck Edge 5.1**. Start with the ESP32 alone and add one part at a time. This lets you tell the difference between a Bluetooth problem, a sensor wiring problem and a genuine drop in panel output. The checks below are for you to perform on your kit. The numerical examples are calculated examples.
 
 ## 1. Lay out the kit

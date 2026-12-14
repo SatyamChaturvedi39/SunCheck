@@ -1,5 +1,17 @@
 # Implementation status
 
+## December 14, 2026 · Consolidated offline ETE guides
+
+- [Phone recording and submission](dist/ETE/PHONE_ONLY_ETE.html) covers approval, the three-minute rehearsal, six example screenshots, slide notes, viva and upload checks. [Hardware demonstration](dist/ETE/ESP32_VOLTAGE_DEMO.html) includes the three embedded schematics, ten jumper leads and endpoints, firmware download and board-only fallback. Both are local files under dist/ETE.
+- Tested both pages offline in Chromium at 1300 and 360 px. Verified navigation targets, image loading, zoom, persisted checklists, timer advancement through the light clip, pause, resume, finish and reset. Extracted the download and compared both files byte for byte with SunCheckVoltage. The earlier standalone guide variants are superseded.
+- The breadboard test uses A/E pairs on rows 3, 5, 7 and 9. Only after panel verification does C5 take negative, with positive to the INA219 VIN+ clamp and VIN− left open. The sketch uses GPIO21 for SDA and GPIO22 for SCL. The Android app and firmware were unchanged during this consolidation.
+
+## December 14, 2026 · Classic ESP32 USB demonstration
+
+- [SunCheckVoltage](SunCheckVoltage/SunCheckVoltage.ino) compiled for `esp32:esp32:esp32` on core 2.0.17 with Chirale_TensorFLowLite 2.0.0. The Arduino build reports 340,913 bytes of program storage and 38,508 bytes of global memory. These are build figures. No physical board was flashed or measured here.
+- [Header exporter](ml/export_voltage_demo.py) embeds the same 2,456-byte PTQ solar model used by Android. Desktop Lite and Micro interpreters both produced signed bytes −25 and 72, or 5,121.3 and 10,089.1 dataset units, on the two preset weather examples. Local logs are in `reports/logs/esp32-voltage{,-vectors,-micro}.log`.
+- [Wiring and filming guide](dist/ETE/ESP32_VOLTAGE_DEMO.html) applies to a classic USB ESP32 and the photographed INA219 R100 breakout. It uses optional unloaded panel voltage on serial independently of model inputs. No BLE, live weather input, load power or cover diagnosis. The controller variant, panel rating, polarity, voltage response and device inference still require physical verification. The Android app and S3 bench remain unchanged.
+
 ## SunCheck 5.1, December 12, 2026
 
 - The pinned local Python run completed all ten code cells, including 24 epochs of simulated 8-bit fine-tuning with validation selection at epoch 15. The initial concurrent export exhausted memory. Closing the AVD during training and reducing TensorFlow threads allowed the full run to finish. [Executed notebook](dist/ETE/SunCheck_TinyML_executed.ipynb) and [log](reports/logs/nb51b.log).

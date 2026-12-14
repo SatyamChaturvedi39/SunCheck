@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1210" height="1696" viewBox="0 0 1210 1696"><title>Prepare the sensor and panel leads</title><g font-family="Arial, sans-serif">
+<rect x="0" y="0" width="1210" height="1570" rx="0" fill="#f2f5f3" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="1210" height="169" rx="0" fill="#103946" stroke="none" stroke-width="1"/>
+<text x="46" y="41" fill="#a0f0cb" text-anchor="start" font-size="21" font-weight="bold">SUNCHECK     /     3 OF 3      •      CLASSIC ESP32     +     INA219</text>
+<text x="44" y="101" fill="#ffffff" text-anchor="start" font-size="45" font-weight="bold">Prepare the sensor and panel leads</text>
+<text x="46" y="143" fill="#ffffff" text-anchor="start" font-size="24" font-weight="normal">The INA219 in your photo has bare holes. Make reliable solder joints before inserting the wires.</text>
+<rect x="38" y="198" width="1134" height="630" rx="20" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="66" y="241" fill="#112f3b" text-anchor="start" font-size="26" font-weight="bold">01    Rotate your photo by 180° to read the sensor labels upright.</text>
+<rect x="82" y="314" width="574" height="386" rx="24" fill="#0f5068" stroke="none" stroke-width="1"/>
+<circle cx="115" cy="350" r="15" fill="#1c2a30" stroke="#e6e1bb" stroke-width="5"/>
+<circle cx="115" cy="668" r="15" fill="#1c2a30" stroke="#e6e1bb" stroke-width="5"/>
+<circle cx="623" cy="350" r="15" fill="#1c2a30" stroke="#e6e1bb" stroke-width="5"/>
+<circle cx="623" cy="668" r="15" fill="#1c2a30" stroke="#e6e1bb" stroke-width="5"/>
+<text x="140" y="371" fill="#ffffff" text-anchor="start" font-size="23" font-weight="bold">INA219 DC</text>
+<text x="140" y="402" fill="#ffffff" text-anchor="start" font-size="22" font-weight="normal">Current</text>
+<text x="140" y="428" fill="#ffffff" text-anchor="start" font-size="22" font-weight="normal">Sensor</text>
+<rect x="295" y="290" width="240" height="134" rx="7" fill="#a9dcaa" stroke="none" stroke-width="1"/>
+<path d="M415 290V424" stroke="#457655" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="355" cy="343" r="24" fill="#c5cecc" stroke="#537260" stroke-width="4"/>
+<path d="M343 355 l24 -24" stroke="#112f3b" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="355" y="401" fill="#112f3b" text-anchor="middle" font-size="22" font-weight="bold">VIN−</text>
+<circle cx="475" cy="343" r="24" fill="#c5cecc" stroke="#537260" stroke-width="4"/>
+<path d="M463 355 l24 -24" stroke="#112f3b" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="475" y="401" fill="#112f3b" text-anchor="middle" font-size="22" font-weight="bold">VIN+</text>
+<text x="355" y="280" fill="#112f3b" text-anchor="middle" font-size="19" font-weight="bold">Empty</text>
+<text x="475" y="280" fill="#c02540" text-anchor="middle" font-size="19" font-weight="bold">Red M–M</text>
+<rect x="325" y="450" width="174" height="58" rx="6" fill="#19222a" stroke="none" stroke-width="1"/>
+<text x="412" y="490" fill="#ffffff" text-anchor="middle" font-size="30" font-weight="bold">R100</text>
+<text x="166" y="625" fill="#ffffff" text-anchor="middle" font-size="20" font-weight="bold">VCC</text>
+<path d="M166 663V747" stroke="#ffffff" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M166 663V747" stroke="#ce5800" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="166" cy="663" r="15" fill="#ffffff" stroke="none" stroke-width="1"/>
+<circle cx="166" cy="663" r="12" fill="#ce5800" stroke="none" stroke-width="1"/>
+<circle cx="166" cy="663" r="4.800000000000001" fill="#ffffff" stroke="none" stroke-width="1"/>
+<rect x="152" y="731" width="28" height="32" rx="3" fill="#19222a" stroke="none" stroke-width="1"/>
+<path d="M166 763v13" stroke="#8c959a" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="166" y="807" fill="#ce5800" text-anchor="middle" font-size="24" font-weight="bold">E3</text>
+<text x="246" y="625" fill="#ffffff" text-anchor="middle" font-size="20" font-weight="bold">GND</text>
+<path d="M246 663V747" stroke="#ffffff" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M246 663V747" stroke="#19222a" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="246" cy="663" r="15" fill="#ffffff" stroke="none" stroke-width="1"/>
+<circle cx="246" cy="663" r="12" fill="#19222a" stroke="none" stroke-width="1"/>
+<circle cx="246" cy="663" r="4.800000000000001" fill="#ffffff" stroke="none" stroke-width="1"/>
+<rect x="232" y="731" width="28" height="32" rx="3" fill="#19222a" stroke="none" stroke-width="1"/>
+<path d="M246 763v13" stroke="#8c959a" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="246" y="807" fill="#19222a" text-anchor="middle" font-size="24" font-weight="bold">E5</text>
+<text x="326" y="625" fill="#ffffff" text-anchor="middle" font-size="20" font-weight="bold">SCL</text>
+<path d="M326 663V747" stroke="#ffffff" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M326 663V747" stroke="#7d40bf" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="326" cy="663" r="15" fill="#ffffff" stroke="none" stroke-width="1"/>
+<circle cx="326" cy="663" r="12" fill="#7d40bf" stroke="none" stroke-width="1"/>
+<circle cx="326" cy="663" r="4.800000000000001" fill="#ffffff" stroke="none" stroke-width="1"/>
+<rect x="312" y="731" width="28" height="32" rx="3" fill="#19222a" stroke="none" stroke-width="1"/>
+<path d="M326 763v13" stroke="#8c959a" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="326" y="807" fill="#7d40bf" text-anchor="middle" font-size="24" font-weight="bold">E7</text>
+<text x="406" y="625" fill="#ffffff" text-anchor="middle" font-size="20" font-weight="bold">SDA</text>
+<path d="M406 663V747" stroke="#ffffff" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M406 663V747" stroke="#076ac5" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="406" cy="663" r="15" fill="#ffffff" stroke="none" stroke-width="1"/>
+<circle cx="406" cy="663" r="12" fill="#076ac5" stroke="none" stroke-width="1"/>
+<circle cx="406" cy="663" r="4.800000000000001" fill="#ffffff" stroke="none" stroke-width="1"/>
+<rect x="392" y="731" width="28" height="32" rx="3" fill="#19222a" stroke="none" stroke-width="1"/>
+<path d="M406 763v13" stroke="#8c959a" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="406" y="807" fill="#076ac5" text-anchor="middle" font-size="24" font-weight="bold">E9</text>
+<text x="486" y="625" fill="#ffffff" text-anchor="middle" font-size="20" font-weight="bold">VIN−</text>
+<circle cx="486" cy="663" r="10" fill="#0f5068" stroke="#fff" stroke-width="3"/>
+<text x="566" y="625" fill="#ffffff" text-anchor="middle" font-size="20" font-weight="bold">VIN+</text>
+<circle cx="566" cy="663" r="10" fill="#0f5068" stroke="#fff" stroke-width="3"/>
+<text x="704" y="325" fill="#00685e" text-anchor="start" font-size="26" font-weight="bold">Green terminal</text>
+<text x="704" y="364" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Fit both legs into the two large holes.</text>
+<text x="704" y="399" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Face the wire openings outwards.</text>
+<text x="704" y="434" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Solder both legs on the back.</text>
+<text x="704" y="469" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Keep the VIN− clamp empty.</text>
+<text x="704" y="546" fill="#00685e" text-anchor="start" font-size="25" font-weight="bold">Four signal and power leads</text>
+<text x="704" y="589" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Use four male-to-male jumpers.</text>
+<text x="704" y="625" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Cut and strip one end of each.</text>
+<text x="704" y="661" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Solder those ends to the first four</text>
+<text x="704" y="697" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">small pads. Keep the metal pins</text>
+<text x="704" y="733" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">at the other ends for the board.</text>
+<text x="704" y="769" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Leave the two small VIN holes free.</text>
+<rect x="38" y="855" width="1134" height="420" rx="20" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="66" y="906" fill="#112f3b" text-anchor="start" font-size="27" font-weight="bold">02    Both panel wires attach to the black rear face.</text>
+<rect x="82" y="958" width="568" height="270" rx="22" fill="#24343c" stroke="none" stroke-width="1"/>
+<text x="366" y="1015" fill="#bcd1cf" text-anchor="middle" font-size="28" font-weight="bold">70 × 70</text>
+<text x="223" y="1092" fill="#ffffff" text-anchor="middle" font-size="53" font-weight="bold">−</text>
+<text x="510" y="1092" fill="#ffffff" text-anchor="middle" font-size="53" font-weight="bold">+</text>
+<path d="M150 1058 l15 37" stroke="#c2ced1" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="165" cy="1095" r="10" fill="#ffffff" stroke="none" stroke-width="1"/>
+<path d="M576 1058 l15 37" stroke="#c2ced1" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="591" cy="1095" r="10" fill="#ffffff" stroke="none" stroke-width="1"/>
+<path d="M165 1095V1192" stroke="#ffffff" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M165 1095V1192" stroke="#19222a" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M591 1095V1192" stroke="#ffffff" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M591 1095V1192" stroke="#c02540" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="334" y="1178" fill="#ffffff" text-anchor="middle" font-size="23" font-weight="bold">Rear tabs</text>
+<text x="693" y="973" fill="#112f3b" text-anchor="start" font-size="26" font-weight="bold">Left (−)    Black M–M to C5</text>
+<text x="693" y="1012" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Keep the far end’s male pin.</text>
+<text x="693" y="1078" fill="#c02540" text-anchor="start" font-size="26" font-weight="bold">Right (+)    Red M–M to VIN+</text>
+<text x="693" y="1117" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Use a stripped end in the clamp.</text>
+<text x="693" y="1153" fill="#112f3b" text-anchor="start" font-size="22" font-weight="normal">Keep this lead off the breadboard.</text>
+<text x="693" y="1210" fill="#112f3b" text-anchor="start" font-size="22" font-weight="bold">Check the embossed + and − first.</text>
+<rect x="38" y="1301" width="1134" height="224" rx="20" fill="#ffead1" stroke="none" stroke-width="1"/>
+<text x="65" y="1347" fill="#77390e" text-anchor="start" font-size="27" font-weight="bold">03    Leave the panel off until verified</text>
+<text x="65" y="1395" fill="#112f3b" text-anchor="start" font-size="23" font-weight="normal">The rear marking gives dimensions only. Get the rating and polarity verified first.</text>
+<text x="65" y="1438" fill="#112f3b" text-anchor="start" font-size="23" font-weight="normal">Never wire panel negative to VIN−. That would put the R100 shunt across the panel.</text>
+<text x="65" y="1481" fill="#112f3b" text-anchor="start" font-size="23" font-weight="normal">Do not solder on the breadboard or on the blue solar cells. Ask a technician for help.</text>
+<g id="connector-key"><rect y="1570" width="1210" height="126" fill="#103946"/><text x="42" y="1604" font-size="23" fill="#ffffff">A3, A5, A7, A9    Male-to-female. Socket on ESP32. Pin in column A.</text><text x="42" y="1641" font-size="23" fill="#ffffff">E3, E5, E7, E9    Male-to-male. Solder one stripped end. Pin in column E.</text><text x="42" y="1678" font-size="23" fill="#ffffff">C5    Male-to-male, one end cut.     VIN+    Male-to-male, both ends cut.</text></g></g></svg>

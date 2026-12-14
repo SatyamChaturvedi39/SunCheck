@@ -1,5 +1,7 @@
 # SunCheck · TinyThink Sprint ETE rehearsal and submission guide
 
+For the December 14 submission use the [local phone guide](../dist/ETE/PHONE_ONLY_ETE.html). For the classic ESP32 with an INA219, use the [local hardware guide](../dist/ETE/ESP32_VOLTAGE_DEMO.html). The S3 bench below is a separate configuration.
+
 ## 1. Confirm your deployment route today
 
 Use the exact title assigned in the class sheet. The project plan records **SunCheck: Is the solar panel dirty, or is it just cloudy?** Verify the spelling against the allotment. Include your name, register number, SDG 7 (Affordable and Clean Energy) and dataset credits. SunCheck Edge is the app name.
