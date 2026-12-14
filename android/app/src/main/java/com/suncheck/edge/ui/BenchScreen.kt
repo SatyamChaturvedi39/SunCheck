@@ -108,7 +108,8 @@ fun BenchScreen() {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Cover("ESP32 · panel bench","Mini panel monitor","Measure the power your panel delivers under the light falling beside it.")
+        Cover("Optional hardware · Bluetooth","Panel monitor","Requires the SunCheck ESP32-S3 firmware, a BH1750 light sensor and an INA219 with a loaded panel.")
+        Text("Using the USB voltage demo? Read it in Serial Monitor on your computer. It cannot connect here.")
         Text(message)
         if (active) OutlinedButton(onClick = { link.end("Disconnected") }) { Text("Disconnect") }
         else Button(onClick = {

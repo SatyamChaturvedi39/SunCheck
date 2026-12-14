@@ -1,5 +1,11 @@
 # SunCheck Edge — Android TinyML Implementation Blueprint
 
+## December 14, 2026 · Exam configuration for 5.3
+
+Use the classic ESP32 and INA219 as a separate voltage experiment. Android's Home → ESP32 voltage demo runs the same signed INT8 model with simulated readings. The live firmware samples open-circuit voltage once per second and forecasts the next value from eight earlier accepted readings. Train locally using the voltage section of the notebook. The initial training data are synthetic. Evaluate against repeating the last value, then check on real, independently recorded days before claiming field performance.
+
+Only calibrate under stable, uncovered conditions on a verified panel. Three consecutive deviations of at least 10% in the same direction trigger Inspect low or Inspect high. Two readings within 5% clear the alert. Show Serial Monitor and, where supported, the onboard LED. With an unverified panel leave it disconnected and declare the D command's simulated input. The separate weather model estimates power for one recorded inverter. Neither experiment determines the physical cause. The earlier ESP32-S3 design below is optional and uses different hardware.
+
 **Original topic:** SunCheck: Is the solar panel dirty, or is it just cloudy?  
 **Course:** TinyThink Sprint — MAI524B-5 | **SDG:** 7 — Clean Energy  
 **New title:** SunCheck Edge: Offline INT8 Solar Power Prediction and Underperformance Detection on Android  

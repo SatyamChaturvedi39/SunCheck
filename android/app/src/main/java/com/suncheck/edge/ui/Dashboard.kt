@@ -1,6 +1,5 @@
 package com.suncheck.edge.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -18,6 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,11 +30,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -81,29 +81,19 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 @Composable
-fun Dashboard(viewModel: DashboardViewModel) {
+fun Dashboard(viewModel: DashboardViewModel, go: (String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.pause() }
-    val selectedTab = when (state.page) {
-        Page.LIGHT -> Page.LAB
-        Page.IMPORT, Page.HISTORY -> Page.REPLAY
-        else -> state.page
-    }
-    BackHandler(enabled = selectedTab != state.page) { viewModel.open(selectedTab) }
     Column(Modifier.fillMaxSize()) {
-        androidx.compose.material3.ScrollableTabRow(
-            selectedTabIndex = listOf(Page.LAB,Page.REPLAY,Page.MANUAL,Page.MODEL).indexOf(selectedTab).coerceAtLeast(0),
-            edgePadding=12.dp) {
-            listOf(Page.LAB,Page.REPLAY,Page.MANUAL,Page.MODEL).forEach { page ->
-                androidx.compose.material3.Tab(selected=page==selectedTab,onClick={viewModel.open(page)},
-                    text={Text(if(page==Page.LAB) "Fault lab" else page.label)})
-            }
-        }
         val meta = state.metadata
         key(state.page) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (state.page != Page.LAB && state.page != Page.MODEL) item { Masthead(meta) }
+                if (state.page in listOf(Page.LIGHT, Page.IMPORT, Page.MANUAL, Page.HISTORY, Page.REPLAY)) item {
+                    androidx.compose.material3.TextButton(onClick = { go(if (state.page == Page.LIGHT) "Light" else "Home") }) {
+                        Text(if (state.page == Page.LIGHT) "‹  Light meter" else "‹  Home")
+                    }
+                }
                 state.error?.let { error -> item { Panel { Text(error, color = MaterialTheme.colorScheme.error) } } }
                 if (meta == null && state.error == null) item { CircularProgressIndicator() }
                 if (meta != null) when (state.page) {
@@ -112,14 +102,25 @@ fun Dashboard(viewModel: DashboardViewModel) {
                         item { Playback(state.replay, state.busy, viewModel) }
                         item { Result(state.replay.history.lastOrNull(), meta.rules) }
                         if (state.replay.history.isNotEmpty()) item { PowerChart(state.replay.history) }
-                        item { LocalTools(viewModel) }
+                        item { LocalTools(go) }
                     }
                     Page.LAB -> {
-                        item { LabHeader(state, viewModel) }
-                        item { Playback(state.lab, state.busy, viewModel) }
-                        if (state.lab.history.isNotEmpty()) item { PowerChart(state.lab.history, true) }
-                        item { Result(state.lab.history.lastOrNull(), meta.rules) }
-                        item { Panel { OutlinedButton(onClick = { viewModel.open(Page.LIGHT) }) { Text("Open Light Lab") } } }
+                        item { Simulation(state, meta.rules, viewModel) }
+                        if (!state.guided) {
+                            item { LabHeader(state, viewModel) }
+                            item { Playback(state.lab, state.busy, viewModel) }
+                        }
+                        if (state.lab.history.isNotEmpty()) {
+                            item { Result(state.lab.history.last(), meta.rules) }
+                            if (state.lab.history.size > 1) item { PowerChart(state.lab.history, true) }
+                        } else item {
+                            Panel {
+                                Heading("What to look for")
+                                Text("Watch means output is at least 20% below the estimate. Three such readings in a row trigger Inspect.")
+                                Text("The drop is a test. SunCheck cannot tell whether shade, dirt or another issue caused a real drop.", style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        item { Jump("Measure light", "Try the phone’s brightness model.", 1) { go("Light") } }
                     }
                     Page.MANUAL -> item { Manual(meta, state, viewModel) }
                     Page.MODEL -> item { ModelScreen(meta, state, viewModel) }
@@ -134,23 +135,11 @@ fun Dashboard(viewModel: DashboardViewModel) {
                     }
                     Page.HISTORY -> {
                         item { HistoryHeader(state.savedReadings) }
-                        items(state.savedReadings.asReversed()) { entry -> HistoryRow(entry) }
+                        items(state.savedReadings.asReversed()) { entry -> HistoryRow(entry, meta) }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Masthead(meta: ModelMetadata?) {
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text("SunCheck Edge", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold)
-        Text("Power estimates run offline on this phone", style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (meta != null) Text("Plant ${meta.plant} · Inverter ${meta.id}", style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -166,16 +155,20 @@ internal fun Heading(value: String) {
     Text(value, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReplayHeader(state: DashboardState, viewModel: DashboardViewModel) {
     var menu by remember { mutableStateOf(false) }
     Panel {
-        Heading("Historical replay")
-        Text("Replay a real day from this inverter. Step shows the next 15-minute reading. Play advances automatically.")
-        Box {
-            OutlinedButton(onClick = { menu = true }) { Text("Date ${state.replayDay}  ▾") }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                state.days.forEach { day -> DropdownMenuItem(text = { Text(day) }, onClick = { menu = false; viewModel.day(day) }) }
+        Heading("Replay a day")
+        Text("Replay real weather and output in 15-minute steps. Choose June 14, jump to 11:00 and tap Step twice to see the report alert.", style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            androidx.compose.material3.TextButton(onClick = viewModel::jumpToEleven, enabled = !state.busy) { Text("Jump to 11:00") }
+            Box {
+                OutlinedButton(onClick = { menu = true }) { Text("${state.replayDay}  ▾") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    state.days.forEach { day -> DropdownMenuItem(text = { Text(day) }, onClick = { menu = false; viewModel.day(day) }) }
+                }
             }
         }
     }
@@ -185,17 +178,17 @@ private fun ReplayHeader(state: DashboardState, viewModel: DashboardViewModel) {
 @Composable
 private fun LabHeader(state: DashboardState, viewModel: DashboardViewModel) {
     Panel {
-        Heading("Virtual Solar Lab")
-        Text("Try Partial shading, then tap Step to see how the inverter would look with half its recorded output. The weather stays the same.")
+        Heading("Choose the reduction")
+        Text("Each step keeps its recorded weather. Low light starts a different sequence. Switching tests starts over.", style = MaterialTheme.typography.bodyMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Preset.entries.forEach { value ->
-                FilterChip(selected = state.preset == value, onClick = { viewModel.preset(value) }, label = { Text(value.label) })
+                FilterChip(selected = state.preset == value && state.severity == value.loss, onClick = { viewModel.preset(value) }, label = { Text(value.label) })
             }
         }
         Text("Next reading · ${percent(state.severity)} simulated loss", fontWeight = FontWeight.SemiBold)
         Slider(value = state.severity.toFloat(), onValueChange = { viewModel.severity(it.toDouble()) }, valueRange = 0f..0.8f,
             modifier = Modifier.semantics { contentDescription = "Simulated power loss" })
-        OutlinedButton(onClick = viewModel::restore, enabled = state.severity > 0) { Text("Restore observed power") }
+        OutlinedButton(onClick = viewModel::restore, enabled = state.severity > 0) { Text("Restore original output") }
     }
 }
 
@@ -209,6 +202,8 @@ private fun Playback(feed: Feed, busy: Boolean, viewModel: DashboardViewModel) {
             }
             OutlinedButton(onClick = viewModel::step, enabled = !feed.playing && !feed.finished && !busy) { Text("Step") }
             OutlinedButton(onClick = viewModel::reset) { Text("Reset") }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
             for (speed in listOf(1, 2, 5)) FilterChip(selected = speed == feed.speed,
                 onClick = { viewModel.speed(speed) }, label = { Text("${speed}×") })
         }
@@ -220,45 +215,60 @@ private fun Playback(feed: Feed, busy: Boolean, viewModel: DashboardViewModel) {
 internal fun Result(data: Assessment?, rules: Rules) {
     Panel {
         if (data == null) {
-            Text("Use Play or Step to analyze a reading.")
+            Text("Play runs automatically. Step checks a single reading.")
             return@Panel
         }
         Text(when (data.reading.source) {
-            Source.REPLAY -> "Historical observation"
-            Source.LAB -> if (data.reading.severity > 0) "Simulated fault · ${percent(data.reading.severity)} reduction" else "Unmodified historical baseline"
+            Source.REPLAY -> "Recorded inverter output"
+            Source.LAB -> if (data.reading.severity > 0) "Simulation · ${percent(data.reading.severity)} cut from original" else "Original recorded output"
             Source.MANUAL -> "Manual · user provided"
-            Source.LIGHT -> "Virtual PV power"
+            Source.LIGHT -> "Virtual panel · simulated power"
             Source.IMPORT -> "Imported · user provided"
         }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-        data.reading.time?.let { Text(it.toString().replace('T', ' ') + " · source time", style = MaterialTheme.typography.bodySmall) }
+        data.reading.time?.let { Text(it.toString().replace('T', ' ') + " · recording time", style = MaterialTheme.typography.bodySmall) }
         Surface(color = when (data.status) {
             Status.INSPECT, Status.INVALID -> MaterialTheme.colorScheme.errorContainer
             Status.WATCH, Status.RECOVERING -> MaterialTheme.colorScheme.primaryContainer
             else -> MaterialTheme.colorScheme.secondaryContainer
         }, shape = RoundedCornerShape(12.dp)) {
-            Text(if (data.warning && data.status == Status.NORMAL) "Early warning" else data.status.label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = FontWeight.Bold,
+            Text(if (data.warning && data.status == Status.NORMAL) "Early warning" else data.status.label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics {
+                    liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                }, fontWeight = FontWeight.Bold,
                 color = when (data.status) {
                     Status.INSPECT, Status.INVALID -> MaterialTheme.colorScheme.onErrorContainer
                     Status.WATCH, Status.RECOVERING -> MaterialTheme.colorScheme.onPrimaryContainer
                     else -> MaterialTheme.colorScheme.onSecondaryContainer
                 })
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Metric("Expected", number(data.expected), Modifier.weight(1f))
-            Metric("Observed", number(data.reading.actual), Modifier.weight(1f))
-            Metric("Loss", data.loss?.let(::percent) ?: "—", Modifier.weight(1f))
+        if (data.warning && data.status == Status.NORMAL) {
+            Text("Output fell at least ${percent(rules.warningLoss)} below the estimate. Check the next reading before drawing conclusions.")
+        } else Text(explanation(data, rules))
+        val r = data.reading
+        val maxPower = maxOf(1.0, data.expected ?: 0.0, r.actual ?: 0.0, r.original ?: 0.0)
+        val simulated = r.source == Source.LIGHT || r.source == Source.LAB
+        PowerLine("Model estimate", data.expected, maxPower, MaterialTheme.colorScheme.secondary)
+        if (r.actual != null) PowerLine(if (simulated) "Test output" else "Actual output", r.actual, maxPower, MaterialTheme.colorScheme.primary)
+        data.loss?.let { loss ->
+            Text(if (loss == 0.0) "Output met or exceeded the estimate." else "${number(loss * 100)}% below the estimate", fontWeight = FontWeight.Bold)
         }
-        Text("Power in dataset units", style = MaterialTheme.typography.bodySmall)
-        data.performance?.let { Text("Observed / expected ${percent(it)}", style = MaterialTheme.typography.bodySmall) }
+        if (r.original != null && r.severity > 0.0) Text("Before the cut   ${number(r.original)}. The cut uses this value, so the gap from the estimate can differ.", style = MaterialTheme.typography.bodyMedium)
         HorizontalDivider()
-        if (data.warning) Text("Early warning · Output is at least ${percent(rules.warningLoss)} below the estimate.",
-            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-        if (data.warning && data.status == Status.NORMAL) Text("Check the next reading. Inspection needs ${rules.alertSamples} consecutive losses of ${percent(rules.highLoss)} or more.")
-        else Text(explanation(data, rules))
+        Text("Weather used for this estimate", style = MaterialTheme.typography.labelMedium)
         val weather = data.reading.weather
-        Text("Irradiation ${number(weather.irradiation, 3)} dataset units · Ambient ${number(weather.ambient)} °C · Module ${number(weather.module)} °C",
+        Text("Sunlight ${number(weather.irradiation, 3)} · Air ${number(weather.ambient)} °C · Panel ${number(weather.module)} °C\nPower and sunlight use the dataset’s scale.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun PowerLine(label: String, power: Double?, limit: Double, color: Color) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, Modifier.weight(1f))
+        Text(number(power), color = color, fontWeight = FontWeight.Bold)
+    }
+    if (power != null) androidx.compose.material3.LinearProgressIndicator(
+        progress = { (power / limit).toFloat().coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth().height(7.dp), color = color)
 }
 
 @Composable
@@ -273,18 +283,18 @@ private fun explanation(data: Assessment, rules: Rules): String = when (data.sta
     Status.INVALID -> "Check that the reading contains finite weather values and nonnegative observed power."
     Status.OUT_OF_RANGE -> "The weather is outside the model’s supported range or saturated during quantization. Assessment is unavailable."
     Status.EXPECTED_ONLY -> "This is the weather estimate. Add the inverter’s measured power to see the difference."
-    Status.LOW_LIGHT -> "Sunlight or expected output is too low for a meaningful comparison. The dash means the loss percentage was skipped."
-    Status.NORMAL -> "There is no current underperformance alert. Review the observed and expected values for this reading."
-    Status.WATCH -> if (data.reading.source == Source.MANUAL) "Loss reached ${percent(rules.highLoss)}. A single reading supports Watch."
-        else "Loss reached ${percent(rules.highLoss)}. ${data.progress} of ${rules.alertSamples} consecutive readings toward inspection."
-    Status.INSPECT -> "Persistent underperformance. Check for shading, soiling, equipment problems or a mismatch with the model before cleaning."
+    Status.LOW_LIGHT -> "Sunlight or expected output is too low for a meaningful comparison. Try a daytime reading."
+    Status.NORMAL -> "No inspection is needed based on this reading."
+    Status.WATCH -> if (data.reading.source == Source.MANUAL) "Output fell at least ${percent(rules.highLoss)} below the estimate. A single reading supports Watch."
+        else "Output fell at least ${percent(rules.highLoss)} below the estimate. ${data.progress} of ${rules.alertSamples} consecutive readings toward inspection."
+    Status.INSPECT -> "The drop lasted long enough to check. The alert alone cannot identify the cause."
     Status.RECOVERING -> "Loss is at or below ${percent(rules.recoveryLoss)}. ${data.progress} of ${rules.recoverySamples} readings toward clearing the alert."
 }
 
 @Composable
 internal fun PowerChart(history: List<Assessment>, lab: Boolean = false) {
     Panel {
-        Heading("Power trace")
+        Heading("Recent power readings")
         if (history.isEmpty()) {
             Text("The trace updates as readings are analyzed.")
             return@Panel
@@ -356,7 +366,7 @@ internal fun PowerChart(history: List<Assessment>, lab: Boolean = false) {
             Text(first?.toLocalTime()?.toString() ?: "1", style = MaterialTheme.typography.labelSmall)
             Text(last?.toLocalTime()?.toString() ?: "${history.size}", style = MaterialTheme.typography.labelSmall)
         }
-        Text("Solid expected · Dashed observed" + if (lab) " · Dotted original" else "", style = MaterialTheme.typography.bodySmall)
+        Text("Solid estimate · Dashed output" + if (lab) " · Dotted original" else "", style = MaterialTheme.typography.bodySmall)
         if (lab) Text("Vertical markers show fault onset, inspection and recovery when they occur.", style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -370,7 +380,7 @@ private fun Manual(meta: ModelMetadata, state: DashboardState, viewModel: Dashbo
     var checked by rememberSaveable { mutableStateOf(false) }
     val fields = listOf(irradiation, ambient, module, actual)
     val update = listOf<(String) -> Unit>({ irradiation = it }, { ambient = it }, { module = it }, { actual = it })
-    val names = listOf("Irradiation · dataset units", "Ambient temperature · °C", "Module temperature · °C", "Observed DC power · optional")
+    val names = listOf("Irradiation · dataset units", "Air temperature · °C", "Panel temperature · °C", "Observed DC power · optional")
     val values = fields.map { it.trim().replace(',', '.').toDoubleOrNull() }
     val errors = values.mapIndexed { index, value ->
         if (index == 3) fields[index].isNotBlank() && (value == null || !value.isFinite() || value < 0)
@@ -378,7 +388,7 @@ private fun Manual(meta: ModelMetadata, state: DashboardState, viewModel: Dashbo
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Panel {
-            Heading("Manual analysis")
+            Heading("Estimate one reading")
             Text("Enter sunlight and temperatures to estimate power for inverter ${meta.id}. Use the recording’s sunlight scale. Phone lux uses a different scale.")
             OutlinedButton(onClick = { irradiation = "0.4"; ambient = "30"; module = "40"; actual = ""; checked = false }) { Text("Try example weather") }
             fields.forEachIndexed { index, field ->
@@ -387,19 +397,23 @@ private fun Manual(meta: ModelMetadata, state: DashboardState, viewModel: Dashbo
                         "Training range ${number(meta.min[index], 3)} to ${number(meta.max[index], 3)}") },
                     isError = checked && errors[index], singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
+            if (checked && errors.any { it }) Text("Check the highlighted inputs. Enter all three weather values within range and leave power blank if unknown.", color = MaterialTheme.colorScheme.error)
             Button(onClick = {
                 checked = true
                 if (errors.none { it }) viewModel.analyze(Weather(values[0]!!, values[1]!!, values[2]!!), values[3])
-            }, enabled = !state.busy) { Text("Analyze reading") }
+            }, enabled = !state.busy) { Text(if (actual.isBlank()) "Estimate power" else "Compare with estimate") }
         }
         state.manual?.let { result ->
             if (result.reading.weather.values() == values.take(3) && result.reading.actual == values[3] && errors.none { it }) {
-                Result(result, meta.rules)
+                val focus = remember { BringIntoViewRequester() }
+                Box(Modifier.bringIntoViewRequester(focus)) { Result(result, meta.rules) }
+                LaunchedEffect(result) { focus.bringIntoView() }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: DashboardViewModel) {
     val context = LocalContext.current
@@ -426,17 +440,21 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
     val warning = chosen.getJSONObject("warning")
     val tone = MaterialTheme.colorScheme
     val small = MaterialTheme.typography.bodySmall
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Model lab", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Title("Compare models")
+        if (section != "Matrix") Text(
+            if (section == "Speed") "Run three versions of the power model on this device. The app uses PTQ for everyday checks."
+            else "How well did the model estimate power, and how often did the warning rule spot a simulated drop?",
+            style = MaterialTheme.typography.bodyMedium)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (label in listOf("Speed", "Accuracy", "Matrix")) {
                 FilterChip(selected = section == label, onClick = { section = label }, label = { Text(label) })
             }
         }
         if (section == "Speed") {
             Panel {
-                Heading("Device benchmark")
-                Text("Compare the same weather readings on one CPU thread. Each model runs 600 timed predictions.")
+                Heading("Which runs fastest?")
+                Text("Same weather, one CPU thread, 600 timed predictions per model. Smaller times are faster.")
                 Button(onClick = viewModel::runBenchmark, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (state.benchmarking) "Measuring…" else "Run device benchmark")
                 }
@@ -446,7 +464,8 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
                     val timings = result.getJSONObject("models")
                     fun us(key: String, metric: String) = timings.getJSONObject(key).getJSONObject("inference").getDouble(metric) / 1000
                     val maxTime = variants.keys.maxOf { us(it, "median_ns") }.coerceAtLeast(.001)
-                    Text("Inference time · shorter is faster", fontWeight = FontWeight.Bold)
+                    val fastest = variants.keys.minBy { us(it, "median_ns") }
+                    Text("${variants[fastest]} had the fastest median in the last run.", fontWeight = FontWeight.Bold)
                     for ((key, label) in variants) {
                         val median = us(key, "median_ns")
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -457,14 +476,21 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
                             progress = { (median / maxTime).toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp),
                             color = if (key == "int8") tone.primary else tone.secondary)
                     }
-                    Text("95% of calls finished within the p95 time. Tiny networks can run faster in float.", style = small)
+                    Text("Median is the middle time. 95% of calls finished within the p95 time. Times vary by device and run.", style = small)
                     OutlinedButton(onClick = { export.launch("suncheck-benchmark.json") }) { Text("Export benchmark JSON") }
                     exported?.let { Text(it) }
                 }
             }
         }
+        if (section == "Speed") {
+            Panel {
+                Heading("What changes?")
+                Text("FP32 uses full precision. PTQ converts the trained model to 8-bit integers. QAT fine-tunes with 8-bit rounding in mind.", style = MaterialTheme.typography.bodyMedium)
+                Text("Smaller numbers can save space. Check Accuracy to see the trade-off.", style = small)
+            }
+        }
         if (section == "Matrix") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!inspect, { inspect = false }, label = { Text("Early warning") })
                 FilterChip(inspect, { inspect = true }, label = { Text("Inspection") })
             }
@@ -475,7 +501,7 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((key, label) in variants) FilterChip(variant == key, { variant = key }, label = { Text(label) })
             }
-            Text(when (variant) {
+            if (section != "Matrix") Text(when (variant) {
                 "int8" -> "PTQ · Signed INT8 after training · App default"
                 "qat" -> "QAT · Signed INT8 with quantization-aware fine-tuning"
                 else -> "FP32 · Original model before quantization"
@@ -488,7 +514,7 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
                     Heading("Confusion matrix")
                     Text("${rate(counts,"accuracy")} correct", style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold, color = tone.secondary)
-                    Text("Rows show the test condition. Columns show the app decision.", style = small)
+                    Text(if (inspect) "This stricter rule waits for a sustained drop. Brief drops can be missed." else "An early warning needs one reading at least ${percent(meta.rules.warningLoss)} below the estimate.", style = small)
                     val columns = listOf("Test input", "No flag", "Flag")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         columns.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge) }
@@ -502,13 +528,20 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
                                     color = if (correct) tone.secondaryContainer else tone.errorContainer) {
                                     Column(Modifier.padding(10.dp)) {
                                         Text(counts.getInt(key).toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                        Text(key.uppercase(Locale.ROOT), style = small)
+                                        Text(when (key) {
+                                            "tp" -> "Detected"
+                                            "tn" -> "Clear"
+                                            "fp" -> "Flagged"
+                                            else -> "Missed"
+                                        }, style = small)
                                     }
                                 }
                             }
                         }
                     }
-                    Text("${counts.getInt("fn")} added losses missed. ${counts.getInt("fp")} original readings flagged.")
+                    Text("Of ${counts.getInt("fn") + counts.getInt("tp")} simulated drops, ${counts.getInt("tp")} were detected and ${counts.getInt("fn")} missed. A further ${counts.getInt("fp")} original readings raised a flag.")
+                    Text("Original readings can contain real problems. This test only labels the added losses.", style = small)
+                    Text("Precision counts how often flags matched added losses. Recall counts how many added losses were caught.", style = small)
                     Text("Precision ${rate(counts,"precision")}   ·   Recall ${rate(counts,"recall")}")
                     Text("F1 ${rate(counts,"f1")}   ·   Specificity ${rate(counts,"specificity")}")
                     if (!inspect) {
@@ -527,7 +560,8 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
             }
             "Accuracy" -> {
                 Panel {
-                    Heading("Early warning accuracy")
+                    Heading("Warning accuracy")
+                    Text("Correct decisions across original and altered examples. These scores do not measure detection of real shade.", style = MaterialTheme.typography.bodyMedium)
                     for ((key, label) in variants) {
                         val model = all.getJSONObject(key)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -542,6 +576,7 @@ private fun ModelScreen(meta: ModelMetadata, state: DashboardState, viewModel: D
                 Panel {
                     val regression = chosen.getJSONObject("regression")
                     Heading("${variants[variant]} power prediction")
+                    Text("On average, the estimate differed from recorded power by ${number(regression.getDouble("mae"))} source units.")
                     Text("${regression.getInt("rows")} real test readings · June 12–17, 2020")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Metric("MAE", number(regression.getDouble("mae")), Modifier.weight(1f))

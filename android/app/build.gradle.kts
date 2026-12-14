@@ -16,8 +16,8 @@ android {
         applicationId = "com.suncheck.edge"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "5.1"
+        versionCode = 9
+        versionName = "5.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "LITERT_VERSION", "\"$liteRtVersion\"")
     }
@@ -59,6 +59,10 @@ val checkResearchAssets by tasks.registering {
     val required = listOf("solar_int8.tflite", "solar_fp32.tflite", "model_meta.json",
         "golden_vectors.json", "replay.csv", "metrics.json", "comparison.json", "solar_qat.tflite")
     doLast {
+        val voltage = groovy.json.JsonSlurper().parse(assetDir.file("voltage.json").asFile) as Map<*, *>
+        val voltageHash = MessageDigest.getInstance("SHA-256").digest(assetDir.file("voltage_int8.tflite").asFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(voltageHash == voltage["sha256"]) { "Run ml/voltage.py to regenerate the panel voltage model." }
         val light = groovy.json.JsonSlurper().parse(assetDir.file("light.json").asFile) as Map<*, *>
         val lightHash = MessageDigest.getInstance("SHA-256").digest(assetDir.file("light_int8.tflite").asFile.readBytes())
             .joinToString("") { "%02x".format(it) }

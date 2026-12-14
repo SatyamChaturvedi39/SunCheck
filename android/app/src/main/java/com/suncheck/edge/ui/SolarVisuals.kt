@@ -89,6 +89,6 @@ internal fun LightDial(lux: Double?, bright: Boolean, source: String) {
                 Text(if(lux==null) "Awaiting light" else "${display(lux)} lx",color=Color.White,fontSize=14.sp)
             }
         }
-        Text("On-screen preview of the ESP32 LED",color=accent,fontWeight=FontWeight.SemiBold)
+        Text("Brightness indicator  ·  Preview",color=accent,fontWeight=FontWeight.SemiBold)
     }
 }

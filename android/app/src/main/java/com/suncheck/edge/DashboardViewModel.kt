@@ -34,12 +34,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 enum class Page(val label: String) {
-    REPLAY("Replay"), LAB("Lab"), MANUAL("Manual"), MODEL("Model"),
-    LIGHT("Light Lab"), IMPORT("Import CSV"), HISTORY("History"),
+    REPLAY("Replay"), LAB("Simulate"), MANUAL("Manual"), MODEL("Model"),
+    LIGHT("Virtual panel"), IMPORT("Import CSV"), HISTORY("History"),
 }
 enum class Preset(val label: String, val loss: Double) {
-    ORIGINAL("Historical baseline", 0.0), CLOUDY("Low light", 0.0),
-    SOILING("Soiling-like", .35), SHADE("Partial shading", .50),
+    ORIGINAL("Original output", 0.0), CLOUDY("Low light", 0.0),
+    SOILING("35% drop", .35), SHADE("50% drop", .50),
 }
 
 data class Feed(val cursor: Int = 0, val history: List<Assessment> = emptyList(), val speed: Int = 1,
@@ -53,6 +53,7 @@ data class DashboardState(
     val days: List<String> = emptyList(),
     val replayDay: String = "",
     val replay: Feed = Feed(),
+    val guided: Boolean = true,
     val lab: Feed = Feed(),
     val preset: Preset = Preset.ORIGINAL,
     val severity: Double = 0.0,
@@ -79,7 +80,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     private var readings: List<Reading> = emptyList()
     private var days: Map<String, List<Reading>> = emptyMap()
     private var importedRows: List<Reading> = emptyList()
-    private var detector: Detector? = null
+    private val detectors = mutableMapOf<Page, Detector>()
     private val history = LocalHistory(context)
     private val benchmarkFile = File(application.filesDir, "benchmark.json")
 
@@ -96,7 +97,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 readings = replay
                 days = replay.groupBy { it.id.substringBefore('T') }
-                detector = Detector(meta.rules)
+                for (page in Page.entries) detectors[page] = Detector(meta.rules)
                 val (cached, saved) = withContext(worker) {
                     val recorded = runCatching { JSONObject(benchmarkFile.readText()) }.getOrNull()?.takeIf {
                         it.optJSONObject("models")?.optJSONObject("int8")?.optString("hash") == meta.int8.hash &&
@@ -109,7 +110,6 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 mutable.update { it.copy(metadata = meta, metrics = metrics, days = days.keys.toList(),
                     replayDay = meta.replayDay, lab = Feed(cursor = labStart(meta.labStart)), measured = cached,
                     savedReadings = saved) }
-                step()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -123,15 +123,46 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     fun open(page: Page) {
         if (page == state.value.page) return
         pause()
-        detector?.reset()
         mutable.update { it.copy(page = page, error = null) }
     }
 
     fun day(value: String) {
         if (value !in days || value == state.value.replayDay) return
         pause()
-        detector?.reset()
+        detectors.getValue(Page.REPLAY).reset()
         mutable.update { it.copy(replayDay = value, replay = Feed(speed = it.replay.speed)) }
+        step()
+    }
+
+    fun labMode(guided: Boolean) {
+        if (state.value.page != Page.LAB || state.value.guided == guided) return
+        preset(Preset.ORIGINAL)
+        reset()
+        mutable.update { it.copy(guided = guided) }
+    }
+
+    fun guidedStep() {
+        val current = state.value
+        if (current.page != Page.LAB || !current.guided || current.busy || playback?.isActive == true) return
+        val rules = current.metadata?.rules ?: return
+        val count = current.lab.history.size
+        if (count >= rules.alertSamples + rules.recoverySamples) {
+            restore()
+            reset()
+            return
+        }
+        preset(if (count < rules.alertSamples) Preset.SHADE else Preset.ORIGINAL)
+        step()
+    }
+
+    fun jumpToEleven() {
+        val now = state.value
+        if (now.page != Page.REPLAY || now.busy) return
+        val index = days[now.replayDay]?.indexOfFirst { (it.time?.hour ?: -1) >= 11 } ?: return
+        if (index < 0) return
+        pause()
+        detectors.getValue(Page.REPLAY).reset()
+        mutable.update { it.copy(replay = Feed(cursor = index, speed = it.replay.speed)) }
         step()
     }
 
@@ -140,7 +171,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         val switchedWeather = (previous.preset == Preset.CLOUDY) != (value == Preset.CLOUDY)
         if (switchedWeather) {
             pause()
-            detector?.reset()
+            detectors.getValue(Page.LAB).reset()
         }
         mutable.update { it.copy(preset = value, severity = value.loss,
             lab = if (switchedWeather) Feed(labStart(value == Preset.CLOUDY), speed = it.lab.speed) else it.lab) }
@@ -163,7 +194,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         val page = state.value.page
         if (!page.isFeed()) return
         pause()
-        detector?.reset()
+        detectors.getValue(page).reset()
         val start = if (page == Page.LAB) labStart(state.value.preset == Preset.CLOUDY) else 0
         updateFeed(page) { Feed(cursor = start, speed = it.speed) }
     }
@@ -211,7 +242,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         }
         val row = rows.getOrNull(feed.cursor) ?: return false
         val reading = if (page == Page.LAB) simulate(row, now.severity) else row
-        val result = assess(reading, meta, checkNotNull(detector))
+        val result = assess(reading, meta, detectors.getValue(page))
         val end = feed.cursor + 1 >= rows.size
         updateFeed(page) { current -> current.copy(cursor = feed.cursor + 1,
             history = (current.history + result).takeLast(48), finished = end) }
@@ -258,7 +289,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                         }
                         bytes.decodeToString(throwOnInvalidSequence = true).reader().use { parseReadings(it, meta, Source.IMPORT) }
                     }
-                    detector?.reset()
+                    detectors.getValue(Page.IMPORT).reset()
                     importedRows = loaded
                     mutable.update { it.copy(imported = Feed(), importedCount = loaded.size) }
                 }
@@ -277,7 +308,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         val row = Reading("light-${++lightSequence}", null, weather, original * (1 - loss), Source.LIGHT, original, loss)
         lightTask = viewModelScope.launch {
             guarded {
-                val result = assess(row, meta, checkNotNull(detector))
+                val result = assess(row, meta, detectors.getValue(Page.LIGHT))
                 mutable.update { it.copy(lightTrace = (it.lightTrace + result).takeLast(48)) }
                 record(result, meta)
             }
@@ -287,7 +318,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     fun resetLight() {
         lightTask?.cancel()
         lightTask = null
-        detector?.reset()
+        detectors.getValue(Page.LIGHT).reset()
         mutable.update { it.copy(lightTrace = emptyList()) }
     }
 

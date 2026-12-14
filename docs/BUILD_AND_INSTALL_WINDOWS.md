@@ -22,7 +22,7 @@ If ADB lists multiple devices, choose the phone’s serial and run `& $adb -s <p
 & $adb shell am start -n com.suncheck.edge/.MainActivity
 ```
 
-5. Open **Report**, select **Explore sample day**, and open the historical or simulated recording. **Light meter** runs the shared Android/ESP32 classifier. Use **Lab**, then **Model**, for the phone benchmark.
+5. Select **Home → Open June 14 report**. The **Light** tab runs the shared Android/ESP32 brightness classifier. Use **Models → Speed** for the phone benchmark.
 
 ## Install directly from the phone
 
@@ -54,11 +54,11 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipTraining
 ```
 
 To build and run the actual Android instrumentation tests, connect the phone or start an emulator, then use `powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipTraining -Connected`. Gradle collects `instrumented-benchmark.json` under `android\app\build\outputs\connected_android_test_additional_output`. The Model screen exports a fresh benchmark directly on the phone.
-## Update an existing SunCheck installation to version 5.1
+## Update an existing SunCheck installation to version 5.3
 
 1. In the project folder, open `dist` and copy **SunCheck-Edge-debug.apk** to **Downloads** on the phone.
 2. In the phone’s Files app, open that APK and tap **Update**. If Android asks, enable **Allow from this source** for Files, then return to the installer. Install over the current copy to retain local recordings.
-3. Open SunCheck. **Bench** appears in the bottom navigation. The Report, Light meter and Lab work immediately. Choose **Find my board** after flashing and powering the ESP32. [Board setup](PANEL_BENCH.md)
+3. Open SunCheck. Look for **Home, Report, Light, Simulate and Models**. Only the optional [ESP32-S3 setup](PANEL_BENCH.md) needs **Home → Bluetooth panel monitor**.
 4. For a USB update, enable USB debugging, unlock the phone and approve the computer. Run these commands in PowerShell and substitute the phone’s actual serial number from the first command. A successful installation prints **Success**.
 
 ~~~powershell

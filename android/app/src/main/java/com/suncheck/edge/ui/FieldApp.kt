@@ -27,41 +27,66 @@ import java.time.Duration
 
 private val Ink = Color(0xff102e38)
 internal val Mint = Color(0xffa8e2ca)
-private val Gold = Color(0xfff6c16a)
+internal val Gold = Color(0xfff6c16a)
 private val Pine = Color(0xff167864)
 
 @Composable
 fun FieldApp(dashboard: DashboardViewModel = viewModel(), reports: Reports = viewModel()) {
-    var page by rememberSaveable { mutableStateOf("Report") }
+    var screen by rememberSaveable { mutableStateOf("Home") }
+    var fromReplay by rememberSaveable { mutableStateOf(false) }
     val state by reports.current.collectAsStateWithLifecycle()
-    val legacy = page == "Lab"
-    BackHandler(enabled=page!="Report" || state.selected!=null) {
-        if(page!="Report") { dashboard.pause(); page="Report" } else reports.selectEpisode(null)
+    val tools by dashboard.state.collectAsStateWithLifecycle()
+    fun go(destination: String) {
+        dashboard.pause()
+        fromReplay = false
+        val tool = Page.entries.find { it.name == destination }
+        if (tool != null) dashboard.open(tool)
+        screen = if (tool == null) destination else "Tools"
     }
-    Scaffold(bottomBar={
-        NavigationBar(containerColor=MaterialTheme.colorScheme.surface, tonalElevation=0.dp) {
-            listOf("Report","Light meter","Lab","Bench").forEachIndexed { i,label ->
-                NavigationBarItem(selected=page==label,onClick={
-                    dashboard.pause()
-                    if(label=="Lab" && page!=label) dashboard.open(Page.LAB)
-                    page=label
-                },icon={ NavGlyph(i,page==label) },label={Text(label)})
+    val active = if (screen == "Tools") tools.page.name else screen
+    val tabs = listOf("Home", "Report", "Light", "LAB", "MODEL")
+    val labels = listOf("Home", "Report", "Light", "Simulate", "Models")
+    val icons = listOf(4, 0, 1, 2, 5)
+    BackHandler(enabled = screen != "Home") {
+        when {
+            screen == "Report" && state.selected != null -> reports.selectEpisode(null)
+            active == "LIGHT" -> go("Light")
+            fromReplay && (active == "IMPORT" || active == "HISTORY") -> go("REPLAY")
+            else -> go("Home")
+        }
+    }
+    Scaffold(bottomBar = {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+            tabs.forEachIndexed { index, target ->
+                val selected = active == target || (active == "LIGHT" && target == "Light") ||
+                    (active == "Voltage" && target == "Home")
+                NavigationBarItem(selected = selected, onClick = {
+                    if (target == "Report" && state.selected != null) reports.selectEpisode(null)
+                    go(target)
+                }, icon = { NavGlyph(icons[index], selected) },
+                    label = { Text(labels[index], fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) })
             }
         }
     }) { inset ->
         Box(Modifier.fillMaxSize().padding(inset)) {
-            when {
-                legacy -> Dashboard(dashboard)
-                page=="Light meter" -> Meter()
-                page=="Bench" -> BenchScreen()
-                else -> ReportScreen(reports,state)
+            when (screen) {
+                "Home" -> Welcome(::go, !state.busy) { reports.sample(false); go("Report") }
+                "Report" -> ReportScreen(reports, state) { go("LAB") }
+                "Light" -> Meter({ go("MODEL") }) { dashboard.resetLight(); go("LIGHT") }
+                "Bench" -> BenchScreen()
+                "Voltage" -> VoltageScreen { go("Home") }
+                else -> Dashboard(dashboard) { target ->
+                    val nested = tools.page == Page.REPLAY && target in listOf("IMPORT", "HISTORY")
+                    go(target)
+                    fromReplay = nested
+                }
             }
         }
     }
 }
 
 @Composable
-private fun NavGlyph(index: Int,active: Boolean) {
+internal fun NavGlyph(index: Int,active: Boolean) {
     val c=if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Canvas(Modifier.size(22.dp)) {
         val u=size.width/20f
@@ -72,6 +97,8 @@ private fun NavGlyph(index: Int,active: Boolean) {
                 for (i in 0..7) { val a=Math.PI*i/4; val x=kotlin.math.cos(a).toFloat();val y=kotlin.math.sin(a).toFloat()
                     drawLine(c,center+Offset(7*u*x,7*u*y),center+Offset(9*u*x,9*u*y),1.4f*u) } }
             2 -> { line(7,2,13,2);line(8,3,8,8);line(12,3,12,8);line(8,8,3,16);line(12,8,17,16);line(3,17,17,17);line(6,13,14,13) }
+            4 -> { line(2,9,10,2); line(10,2,18,9); line(4,8,4,17); line(4,17,16,17); line(16,17,16,8); line(10,17,10,12) }
+            5 -> { for ((x,y) in listOf(4 to 10,10 to 3,16 to 7)) drawLine(c,Offset(x*u,y*u),Offset(x*u,17*u),3*u,StrokeCap.Round) }
             else -> { line(2,5,18,5);line(18,5,16,15);line(16,15,1,15);line(1,15,2,5);line(7,5,6,15);line(13,5,12,15);line(2,10,17,10) }
         }
     }
@@ -81,8 +108,9 @@ private fun NavGlyph(index: Int,active: Boolean) {
     Text(text,Modifier.semantics { heading() },style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReportScreen(vm: Reports, state: ReportState) {
+private fun ReportScreen(vm: Reports, state: ReportState, simulate: () -> Unit) {
     val s=state.survey
     val open=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if(it!=null) vm.preview(it) }
     val pdf=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { if(it!=null) vm.export(it,true) }
@@ -108,9 +136,9 @@ private fun ReportScreen(vm: Reports, state: ReportState) {
     },confirmButton={Button(onClick=vm::confirm,enabled=!state.busy){Text("Open report")}},dismissButton={TextButton(onClick=vm::dismissPreview,enabled=!state.busy){Text("Cancel")}}) }
     key(s?.key,state.selected) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=14.dp),
-            verticalArrangement=Arrangement.spacedBy(14.dp)) {
+            verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                Text("SunCheck",fontSize=24.sp,fontWeight=FontWeight.ExtraBold,color=MaterialTheme.colorScheme.primary)
+                Text("Daily report",fontSize=24.sp,fontWeight=FontWeight.ExtraBold,color=MaterialTheme.colorScheme.primary)
                 if(state.recent.isNotEmpty()) TextButton(onClick={archive=true}){ Text("Recordings") }
             }
             if(state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -121,7 +149,8 @@ private fun ReportScreen(vm: Reports, state: ReportState) {
             } else {
                 if(s==null) {
                     Cover("Solar inspection","How did your inverter perform?","Open a day of generation and weather readings to see when output deserves a closer look.")
-                    Button(onClick={samples=true},enabled=!state.busy,modifier=Modifier.fillMaxWidth()) {Text("Explore sample day")}
+                    Button(onClick={vm.sample(false)},enabled=!state.busy,modifier=Modifier.fillMaxWidth()) {Text("Open June 14 report")}
+                    OutlinedButton(onClick={vm.sample(true)},enabled=!state.busy,modifier=Modifier.fillMaxWidth()) {Text("Try simulated shading")}
                     OutlinedButton(onClick=picker,enabled=!state.busy,modifier=Modifier.fillMaxWidth()) {Text("Import recording")}
                 } else {
                     val caption=when {
@@ -131,8 +160,27 @@ private fun ReportScreen(vm: Reports, state: ReportState) {
                         s.episodes.size==1 -> "One sustained drop in output"
                         else -> "${s.episodes.size} sustained drops in output"
                     }
-                    Cover(s.title,caption,"Inverter ${s.recording.inverter}")
-                    ReportChart(s,onEpisode=vm::selectEpisode)
+                    Surface(color = Ink, shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(s.title, color = Mint, style = MaterialTheme.typography.labelLarge)
+                            Text(caption, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(when {
+                                s.simulated -> "A 50% cut imitates shading for six readings. The weather stays as recorded."
+                                s.episodes.isNotEmpty() -> "Three readings in a row were at least 20% below the model estimate."
+                                s.eligible == 0 -> "There were no readings the model could compare reliably."
+                                else -> "The estimate uses sunlight, air temperature and panel temperature."
+                            }, style = MaterialTheme.typography.bodyMedium, color = Color(0xffd9e9e2))
+                        }
+                    }
+                    ReportChart(s)
+                    if (s.episodes.isNotEmpty()) {
+                        val first = s.episodes.first()
+                        Button(onClick={vm.selectEpisode(0)}, modifier=Modifier.fillMaxWidth()) {
+                            Text("Why was ${s.recording.rows[first.trigger].time.toLocalTime()} flagged?")
+                        }
+                    }
+                    Jump("Simulate a power drop", "Try the same alert rules with a 50% drop.", 2, simulate)
+                    Text("Inverter ${s.recording.inverter}", style=MaterialTheme.typography.labelMedium)
                     Text("Compared ${s.eligible} readings with the weather estimate. Skipped ${s.low} for low light or low expected output.")
                     val unsupported = s.recording.rows.size - s.eligible - s.low
                     if (unsupported > 0) Text("Other readings without a supported comparison: $unsupported")
@@ -149,13 +197,13 @@ private fun ReportScreen(vm: Reports, state: ReportState) {
                             }
                         }
                     }
-                    TextButton(onClick={samples=true}) {Text("Explore sample day")}
+                    TextButton(onClick={samples=true}) {Text("Change sample day")}
                     OutlinedButton(onClick=picker,enabled=!state.busy){Text("Import recording")}
                 }
             }
             if(s!=null) {
                 HorizontalDivider()
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     Button(onClick={pdf.launch("SunCheck-report.pdf")},enabled=!state.busy){Text("Save PDF")}
                     OutlinedButton(onClick={csv.launch("SunCheck-evidence.csv")},enabled=!state.busy){Text("Export CSV")}
                 }
@@ -176,7 +224,7 @@ internal fun Cover(kicker:String,title:String,body:String) {
     }
 }
 
-@Composable private fun ReportChart(s: Survey,onEpisode:(Int)->Unit) {
+@Composable private fun ReportChart(s: Survey) {
     val rows=s.recording.rows
     var pick by rememberSaveable(s.key) { mutableIntStateOf(s.episodes.firstOrNull()?.trigger ?: rows.indices.maxBy { rows[it].actual }) }
     val first=rows.first().time
@@ -185,13 +233,16 @@ internal fun Cover(kicker:String,title:String,body:String) {
     val grid=MaterialTheme.colorScheme.outline.copy(alpha=.35f)
     val observed=if(isSystemInDarkTheme()) Mint else Pine
     val expected=if(isSystemInDarkTheme()) Gold else Color(0xffa36105)
-    Title("Power through the day")
-    Text("Observed ━    Expected ┄    ·    dataset power units",style=MaterialTheme.typography.labelMedium)
-    Canvas(Modifier.fillMaxWidth().height(146.dp).semantics { contentDescription="Observed and expected power. Use the reading controls below." }.pointerInput(s.key) {
+    Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+        Text("━  Output",color=observed,fontWeight=FontWeight.Bold)
+        Text("┄  Model estimate",color=expected,fontWeight=FontWeight.Bold)
+    }
+    Text("Tap the chart to inspect a time." + if (s.episodes.isEmpty()) "" else " Gold marks periods to check.",style=MaterialTheme.typography.bodySmall)
+    Canvas(Modifier.fillMaxWidth().height(127.dp).semantics { contentDescription="Observed and expected power. Use the reading controls below." }.pointerInput(s.key) {
         detectTapGestures { p ->
             val t=p.x/size.width*total
             pick=rows.indices.minBy { kotlin.math.abs(Duration.between(first,rows[it].time).toMinutes()-t) }
-            s.episodes.indexOfFirst { pick in it.start..it.end }.takeIf { it>=0 }?.let(onEpisode)
+
         }
     }) {
         fun x(i:Int)=Duration.between(first,rows[i].time).toMinutes().toFloat()/total*size.width
@@ -203,6 +254,7 @@ internal fun Cover(kicker:String,title:String,body:String) {
             val a=s.evidence[i-1]?.expected;val b=s.evidence[i]?.expected
             if(a!=null && b!=null) drawLine(expected,Offset(x(i-1),y(a)),Offset(x(i),y(b)),1.7.dp.toPx(),pathEffect=PathEffect.dashPathEffect(floatArrayOf(7f,4f)))
         }
+        drawLine(grid,Offset(x(pick),0f),Offset(x(pick),size.height),2.dp.toPx())
         drawCircle(observed,4.dp.toPx(),Offset(x(pick),y(rows[pick].actual)))
     }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
@@ -210,13 +262,20 @@ internal fun Cover(kicker:String,title:String,body:String) {
         Text(rows.last().time.toLocalTime().toString(),style=MaterialTheme.typography.labelMedium)
     }
     Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-            Text("Reading at ${rows[pick].time.toLocalTime()}",style=MaterialTheme.typography.labelLarge)
+        Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Text("${rows[pick].time.toLocalTime()}   ·   Power in source units", style = MaterialTheme.typography.labelLarge)
             val loss = s.evidence[pick]?.loss
-            if (loss != null && loss > 0) Text("Output was ${(loss * 100).roundToInt()}% below the weather estimate for this inverter.")
+            Text(when {
+                s.evidence[pick]?.status == com.suncheck.edge.domain.Status.LOW_LIGHT -> "Too little light or expected power to compare."
+                s.evidence[pick]?.status == com.suncheck.edge.domain.Status.OUT_OF_RANGE -> "Weather outside the model’s range."
+                loss == null -> "No reliable comparison for this reading."
+                loss == 0.0 -> "Output met or exceeded the estimate."
+                loss == 1.0 -> "Zero output when the model expected power."
+                else -> "Output was ${number(loss * 100)}% below the estimate."
+            })
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) { Text("Observed",color=observed); Text(display(rows[pick].actual),fontWeight=FontWeight.Bold,fontSize=21.sp) }
-                Column(Modifier.weight(1f)) { Text("Expected",color=expected); Text(display(s.evidence[pick]?.expected),fontWeight=FontWeight.Bold,fontSize=21.sp) }
+                Column(Modifier.weight(1f)) { Text(if (s.simulated) "Simulated" else "Recorded",color=observed); Text(display(rows[pick].actual),fontWeight=FontWeight.Bold,fontSize=21.sp) }
+                Column(Modifier.weight(1f)) { Text("Estimate",color=expected); Text(display(s.evidence[pick]?.expected),fontWeight=FontWeight.Bold,fontSize=21.sp) }
             }
         }
     }
@@ -230,13 +289,13 @@ internal fun Cover(kicker:String,title:String,body:String) {
     Cover(if(s.simulated) "Simulated inspection" else "Inspection evidence",
         "${rows[e.start].time.toLocalTime()} – ${rows[e.end].time.toLocalTime()}",
         "${Duration.between(rows[e.start].time,rows[e.end].time).toMinutes()} minutes · ${if(e.recovered) "Recovery confirmed" else "Recovery unconfirmed"}")
-    Title("Why it was flagged")
-    Text("At ${rows[e.trigger].time.toLocalTime()}, three consecutive eligible readings had fallen at least 20% below expected output. The shortfall is an indicator for inspection.")
+    Heading("Why it was flagged")
+    Text("At ${rows[e.trigger].time.toLocalTime()}, three consecutive eligible readings had fallen at least 20% below expected output. Compare the inverter log with local shade and weather. These numbers alone cannot identify the cause.")
     var first by rememberSaveable(s.key,e.start) { mutableIntStateOf(e.start) }
     for(i in first..minOf(first+7,e.end)) {
         val r=rows[i]; val a=s.evidence[i]
         Text("${r.time.toLocalTime()}   ·   ${a?.status?.label}",fontWeight=FontWeight.Bold)
-        Text("Observed ${display(r.actual)}    Expected ${display(a?.expected)}\nIrradiation ${r.weather?.irradiation}   ·   Air ${display(r.weather?.ambient)} °C   ·   Module ${display(r.weather?.module)} °C")
+        Text("Observed ${display(r.actual)}    Expected ${display(a?.expected)}\nIrradiation ${number(r.weather?.irradiation, 3)}   ·   Air ${display(r.weather?.ambient)} °C   ·   Panel ${display(r.weather?.module)} °C")
         HorizontalDivider()
     }
     if(e.end-e.start>=8) {

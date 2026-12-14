@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.suncheck.edge.DashboardState
 import com.suncheck.edge.DashboardViewModel
-import com.suncheck.edge.Page
 import com.suncheck.edge.data.HistoryEntry
 import com.suncheck.edge.data.ModelMetadata
 import com.suncheck.edge.data.historyCsv
@@ -47,11 +46,11 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LocalTools(viewModel: DashboardViewModel) {
+internal fun LocalTools(go: (String) -> Unit) {
     Panel {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { viewModel.open(Page.IMPORT) }) { Text("Import CSV") }
-            OutlinedButton(onClick = { viewModel.open(Page.HISTORY) }) { Text("Reading history") }
+            OutlinedButton(onClick = { go("IMPORT") }) { Text("Import CSV") }
+            OutlinedButton(onClick = { go("HISTORY") }) { Text("Reading history") }
         }
     }
 }
@@ -62,13 +61,15 @@ internal fun ImportHeader(state: DashboardState, meta: ModelMetadata, viewModel:
         if (file != null) viewModel.importFile(file)
     }
     Panel {
-        Heading("Import readings")
+        Heading("Replay a CSV file")
         Text("Select a SunCheck CSV for Plant ${meta.plant} and inverter ${meta.id}. Use source-local timestamps and dataset units.")
         Button(onClick = { picker.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream")) },
             enabled = !state.busy) { Text(if (state.busy) "Reading file…" else "Choose CSV file") }
         if (state.importedCount > 0) Text("${state.importedCount} readings loaded. Play or Step to run the model.")
-        else Text("Required columns include timestamp, plant and inverter IDs, the three weather values, actual DC power, and provenance.",
-            style = MaterialTheme.typography.bodySmall)
+        else androidx.compose.foundation.text.selection.SelectionContainer {
+            Text("Copy this exact header into the first line of the file.\n\n${com.suncheck.edge.data.REPLAY_HEADER}\n\nFor a daily summary, use Import recording in Report.",
+                style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -89,7 +90,7 @@ internal fun HistoryHeader(entries: List<HistoryEntry>) {
     }
     Panel {
         Heading("Reading history")
-        Text(if (entries.isEmpty()) "Analyzed readings appear here." else "${entries.size} readings stored on this device · latest first")
+        Text(if (entries.isEmpty()) "Checks from replay, simulation, virtual panel and manual entry appear here. Daily reports stay in Report." else "${entries.size} recent checks on this device · newest first. The last 96 are kept. Daily reports stay in Report.")
         OutlinedButton(onClick = { picker.launch("suncheck-reading-history.csv") }, enabled = entries.isNotEmpty()) {
             Text("Export history CSV")
         }
@@ -98,11 +99,23 @@ internal fun HistoryHeader(entries: List<HistoryEntry>) {
 }
 
 @Composable
-internal fun HistoryRow(entry: HistoryEntry) {
+internal fun HistoryRow(entry: HistoryEntry, meta: ModelMetadata) {
+    val source = when (entry.source) {
+        "LAB" -> "Simulation · original output"
+        "SIMULATED_FAULT" -> "Simulation · ${percent(entry.severity)} cut"
+        "LIGHT" -> "Virtual panel"
+        "MANUAL" -> "Entered by hand"
+        "REPLAY" -> "Day replay"
+        else -> "Imported file"
+    }
+    val early = entry.state == "Normal" && entry.modelHash == meta.int8.hash &&
+        (entry.loss ?: 0.0) >= meta.rules.warningLoss
     Panel {
-        Text(entry.state, style = MaterialTheme.typography.titleMedium)
-        Text("${entry.source.replace('_', ' ')} · ${entry.sourceTime ?: entry.checkedAt}", style = MaterialTheme.typography.bodySmall)
-        Text("Expected ${number(entry.expected)} · Observed ${number(entry.observed)} · Loss ${entry.loss?.let(::percent) ?: "—"}")
+        Text(source, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+        Text(if (early) "Early warning" else entry.state, style = MaterialTheme.typography.titleMedium)
+        Text((entry.sourceTime ?: entry.checkedAt).replace("T"," "), style = MaterialTheme.typography.bodySmall)
+        Text("Estimate ${number(entry.expected)}   ·   Output ${number(entry.observed)}")
+        Text(entry.loss?.let { "Shortfall ${number(100 * it)}%" } ?: "No power comparison", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -165,9 +178,8 @@ internal fun LightLab(state: DashboardState, meta: ModelMetadata, viewModel: Das
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Panel {
-            Heading("Light Lab")
-            Text("Virtual PV power", style = MaterialTheme.typography.titleMedium)
-            Text("Light level sets virtual weather. An independent irradiance baseline generates simulated observed power.")
+            Heading("Virtual panel")
+            Text("Brightness chooses example weather. The power model estimates output. A separate formula simulates the panel, so you can try a drop without hardware.")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!useSensor, onClick = { sensorMode = false; viewModel.resetLight() }, label = { Text("Brightness slider") })
                 FilterChip(useSensor, onClick = { sensorMode = true; viewModel.resetLight() }, enabled = sensor != null,
@@ -181,7 +193,7 @@ internal fun LightLab(state: DashboardState, meta: ModelMetadata, viewModel: Das
                     !read.fresh -> Text("Last reading ${number(read.raw)} lx. Change the light to refresh the sensor.")
                     else -> Text("${number(read.raw)} lx raw · ${number(read.smooth)} lx smoothed")
                 }
-                Text("Record a dim room reading and a brighter room reading to calibrate the virtual light range.")
+                Text("1. Cover the sensor and set dark. 2. Uncover it in brighter light and set bright. Fresh readings then update the simulation automatically.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { dark = read?.raw; viewModel.resetLight() }, enabled = read?.fresh == true) { Text("Set room dark") }
                     OutlinedButton(onClick = { bright = read?.raw; viewModel.resetLight() }, enabled = read?.fresh == true) { Text("Set room bright") }
@@ -196,14 +208,18 @@ internal fun LightLab(state: DashboardState, meta: ModelMetadata, viewModel: Das
                 Slider(brightness, { brightness = it }, modifier = Modifier.semantics { contentDescription = "Virtual brightness" })
             }
             if (useSensor && factor != null) Text("Virtual brightness ${percent(factor)}")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(loss == 0f, onClick = { loss = 0f }, label = { Text("Full output") })
+                FilterChip(loss == .5f, onClick = { loss = .5f }, label = { Text("50% drop") })
+            }
             Text("Next virtual reading · ${percent(loss.toDouble())} simulated loss")
             Slider(loss, { loss = it }, valueRange = 0f..0.8f,
                 modifier = Modifier.semantics { contentDescription = "Virtual power loss" })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { factor?.let { viewModel.analyzeLight(it, loss.toDouble()) } }, enabled = factor != null && !state.busy) {
-                    Text("Step virtual reading")
+                    Text("Check virtual output")
                 }
-                OutlinedButton(onClick = viewModel::resetLight) { Text("Reset trace") }
+                OutlinedButton(onClick = viewModel::resetLight) { Text("Clear results") }
             }
         }
         if (state.lightTrace.isNotEmpty()) {

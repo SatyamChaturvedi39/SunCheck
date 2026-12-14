@@ -23,7 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.ln1p
 
-@Composable internal fun Meter() {
+@Composable internal fun Meter(models: () -> Unit, virtual: () -> Unit) {
     val context=LocalContext.current
     val manager=remember { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
     val sensor=remember { manager.getDefaultSensor(Sensor.TYPE_LIGHT) }
@@ -59,20 +59,22 @@ import kotlin.math.ln1p
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         Title("Light meter")
+        Text("A separate 8-bit model checks brightness. The LED is a screen preview. This meter cannot measure panel power.", style=MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             FilterChip(!demo,{demo=false},label={Text("Phone sensor")},enabled=sensor!=null)
             FilterChip(demo,{demo=true},label={Text("Recorded day")})
         }
         LightDial(lux,bright,if(demo) "SRRL station / 7 October 2024" else "Phone ambient-light sensor")
-        Text("Recent light level · higher means brighter",style=MaterialTheme.typography.labelLarge)
-        Canvas(Modifier.fillMaxWidth().height(110.dp).semantics {contentDescription="Recent ambient illuminance history"}) {
+        if(sensor==null || failure) Text("Phone sensor unavailable. Choose Recorded day to use station readings.")
+        Text(if(demo) "Station data advances 30 minutes each second. The model runs here on your device."
+            else "Cover the sensor near the top of your phone, then uncover it in bright light. Watch the lux value and LED.",style=MaterialTheme.typography.bodyMedium)
+        Jump("Try a virtual panel", "Use brightness to simulate weather and test power output.", 3, virtual)
+        Text("Last 30 seconds   ·   Higher means brighter", style=MaterialTheme.typography.labelLarge)
+        Canvas(Modifier.fillMaxWidth().height(70.dp).semantics {contentDescription="Recent ambient illuminance history"}) {
             val max=trace.maxOrNull()?.let {ln1p(it)}?.coerceAtLeast(1.0) ?: 1.0
-            fun point(i:Int)=Offset(size.width*i/59,size.height*(1-ln1p(trace[i])/max).toFloat())
+            fun point(i:Int)=Offset(size.width*i/(trace.size-1).coerceAtLeast(1),size.height*(1-ln1p(trace[i])/max).toFloat())
             for(i in 1 until trace.size) drawLine(Color(0xff238d70),point(i-1),point(i),3.dp.toPx())
         }
-        if(sensor==null || failure) Text("A phone sensor is unavailable. Use Recorded day to run the model on station readings.")
-        Text(if(demo) "Each pair of samples advances the station recording by 30 minutes. The phone computes each indicator state locally."
-            else "Lux measures light reaching your phone. Cover the sensor, then aim it at a bright lamp to try the LED preview.")
-
+        Jump("Compare models", "See how the power model performs.", 5, models)
     }
 }
